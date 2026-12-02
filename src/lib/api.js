@@ -20,6 +20,20 @@ export function useMobile() {
   return m;
 }
 
+/** True while the media query matches (desktop only: always false in the Android app). */
+export function useMedia(query) {
+  const [m, setM] = useState(() => !isAndroid() && matchMedia(query).matches);
+  useEffect(() => {
+    if (isAndroid()) return undefined;
+    const q = matchMedia(query);
+    const f = () => setM(q.matches);
+    f();
+    q.addEventListener('change', f);
+    return () => q.removeEventListener('change', f);
+  }, [query]);
+  return m;
+}
+
 export const DB = {
   list: (t, o) => api('db:list', t, o),
   get: (t, id) => api('db:get', t, id),

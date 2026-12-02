@@ -20,16 +20,18 @@ Tersedia dalam Bahasa Indonesia dan English (ganti di Pengaturan → Umum → Ba
 | **Total Wealth** | Lembar kekayaan seperti spreadsheet: satu kolom per akun (bank, e-wallet, cash, saham, reksa dana), satu baris per tanggal, kolom Total dan Perubahan dihitung otomatis. Grafik perkembangan dengan sumbu waktu sesuai tanggal pencatatan (rentang 3 bulan sampai semua, total atau per akun). Impor dengan menempel tabel dari Google Sheets/Excel atau file CSV. Utang ditulis negatif. |
 | **Ekspor** | Excel satu tahun (rekap, per kategori, 12 sheet bulan, Total Wealth), CSV, dan impor CSV. |
 | **Market & Berita** | Watchlist IHSG, LQ45, USD/IDR, emas, saham bank, S&P 500, Bitcoin, dan simbol apa pun dari Yahoo Finance. Grafik candle atau garis dengan volume dan MA 20/50. Alert harga lewat notifikasi. Berita dari RSS media Indonesia, bisa ditambah sendiri, dan disimpan untuk dibaca nanti. |
-| **Fokus & Tugas** | Pomodoro dengan mode jangan ganggu, tugas dengan input bahasa alami (`kirim laporan besok 09.00 #kerja !tinggi`), kebiasaan mingguan dengan streak, statistik fokus 7 hari. |
+| **Fokus & Tugas** | Pomodoro dengan mode jangan ganggu, tugas dengan input bahasa alami (`kirim laporan besok 09.00 #kerja !tinggi`), kebiasaan dengan streak dan riwayat setahun penuh (satu kotak per hari, streak terpanjang, persentase), statistik fokus 7 hari, 30 hari, 12 minggu, atau 12 bulan dengan periode sebelumnya. |
 | **Panduan & tur** | Menu Panduan (F1) berisi semua fitur, letaknya, cara memakainya, dan pintasan keyboard, lengkap dengan pencarian. Tur singkat menyorot tiap bagian aplikasi dan muncul otomatis saat pertama kali dibuka. |
 | **Input cepat (/)** | Tombol bulat di kanan bawah (Ctrl+/). Ketik `/keuangan`, `/tugas`, `/acara`, `/catatan`, `/wealth`, atau `/kebiasaan`; asisten bertanya langkah demi langkah dengan tombol pilihan, menampilkan ringkasan, lalu menyimpan. Bukan AI, polanya tetap. |
 | **Menu klik kanan** | Aksi cepat sesuai tempatnya: catatan (sematkan, duplikat, ekspor, hapus), isi catatan (format, gambar), acara dan tanggal kalender, tugas (tenggat, prioritas, buka proyek), kartu proyek, transaksi, Total Wealth, saham, berita, clipboard, dan potong/salin/tempel di semua kolom teks. |
 | **Panel bisa digeser** | Lebar menu kiri, daftar catatan, panel kalender, anggaran, alert market, ringkasan Total Wealth, daftar proyek, dan daftar isi panduan bisa digeser kiri-kanan. Klik dua kali garisnya untuk ukuran awal. Ukuran diingat. |
 | **Update otomatis** | Aplikasi mengecek GitHub Releases, mengunduh versi baru di latar belakang, lalu menawarkan "Pasang & mulai ulang" dari Pengaturan atau menu tray. |
 | **Dua bahasa** | Indonesia dan English untuk seluruh tampilan, panduan, tur, notifikasi, menu tray, dan ekspor Excel. Data yang kamu tulis sendiri tidak ikut diterjemahkan. |
+| **Google Calendar** | Pilih kalender Google mana yang tampil di Kalender. Sinkron dua arah: acara dari Google masuk, acara yang dibuat, diubah, atau dihapus di aplikasi ikut berubah di Google (tiap 3 menit dan beberapa detik setelah ada perubahan). Memakai koneksi Apps Script yang sama dengan Google Sheets. |
 | **Impor Google Sheets** | Transaksi yang ditulis ke Google Sheet (misalnya oleh asisten chat dari pesan "Jajan 10rb") masuk ke Keuangan otomatis (saat dibuka dan tiap 5 menit) atau lewat tombol Sinkron Sheets. Tiap pengguna menghubungkan sheet miliknya dengan satu kode koneksi atau QR. Sheet tetap privat, dibaca lewat Apps Script berkunci. Tidak pernah dobel, editan di aplikasi tidak ditimpa. |
 | **Android** | Aplikasi yang sama untuk HP (APK di halaman Releases): menu di bawah layar, catatan dengan pena jari atau stylus, semua fitur keuangan, kalender, market, fokus, dan proyek. Pengingat dijadwalkan sebagai notifikasi Android, jadi tetap muncul walau aplikasi ditutup. Ekspor catatan ke Word atau teks lewat menu bagikan. |
 | **Sinkron HP dan laptop** | Hubungkan sekali dengan scan kode QR. Setelah itu HP menyamakan data dengan laptop saat dibuka, tiap menit selama terbuka, dan sesaat setelah ada perubahan, selama keduanya di Wi-Fi atau hotspot yang sama. Langsung antar perangkat, terenkripsi AES-256-GCM, tanpa server atau cloud. Gambar catatan ikut. |
+| **Jendela sempit** | Bisa di-snap setengah atau seperempat layar (Windows + panah). Di bawah 1100 px menu kiri jadi ikon, di bawah 760 px tampilan berubah seperti di HP. |
 | **Lainnya** | Ctrl+K untuk cari dan perintah, catatan cepat dari mana saja (Ctrl+Shift+Space), widget mini selalu di atas, riwayat clipboard (opsional), ringkasan pagi, kunci PIN, backup otomatis harian. |
 
 | Kalender | Kalender (mode gelap) |
@@ -211,6 +213,24 @@ Setelah terhubung, tombol **Sinkron Sheets** di halaman Keuangan (atau Ctrl+K �
 
 **Keamanan:** "Who has access: Anyone" hanya berarti URL boleh dipanggil. Tanpa kunci yang benar Apps Script menjawab `{"error":"forbidden"}`, jadi isi sheet tidak terbuka untuk umum. Kunci bisa diganti lewat menu **D'Super App → Buat kunci baru** di sheet. Kode koneksi berisi kunci itu, jadi jangan dibagikan. Perlu diingat, isi chat dengan asisten AI disimpan oleh penyedia asisten itu; jangan kirim nomor rekening atau kartu lewat chat.
 
+## Sinkron Google Calendar
+
+Skrip Apps Script yang sama dengan impor Google Sheets juga membaca dan menulis Google Calendar milikmu. Jadi kalender ikut aktif setelah sheet terhubung; tidak ada kode koneksi kedua.
+
+1. Pastikan skrip di sheet adalah versi terbaru dari [`build-res/gsheet-apps-script.gs`](build-res/gsheet-apps-script.gs) (tombol **Salin kode Apps Script**). Pengguna versi 1.1: tempel ulang, Simpan, lalu **Deploy → Manage deployments → ikon pensil → Version: New version → Deploy** dan izinkan akses Kalender. URL dan kunci tidak berubah.
+2. Di aplikasi: **Pengaturan → Google → Pilih kalender**. Nyalakan kalender yang ingin tampil, lalu **Simpan pilihan**. Tiap kalender Google menjadi satu kalender di aplikasi (bertanda **G**).
+3. Selanjutnya sinkron berjalan sendiri: saat aplikasi dibuka, tiap 3 menit, dan beberapa detik setelah kamu mengubah acara. Tombol **Sinkron Google** di panel kanan bawah Kalender (atau Ctrl+K) untuk menyinkronkan sekarang.
+
+**Aturan sinkron:**
+
+- Acara baru, diubah, atau dihapus di salah satu sisi ikut berubah di sisi lain. Bila acara yang sama diubah di dua tempat, perubahan di aplikasi yang dipakai.
+- Acara berulang yang dibuat di Google tampil per kejadian dan hanya bisa diubah di Google (Apps Script tidak bisa membaca aturan pengulangannya). Acara berulang yang dibuat di aplikasi dibuat sebagai seri di Google.
+- Kalender milik orang lain atau langganan (misalnya hari libur) hanya bisa dibaca.
+- Rentang yang disinkronkan: 120 hari ke belakang sampai 400 hari ke depan. Acara yang lebih lama tetap ada di aplikasi.
+- Pengingat aplikasi untuk acara dari Google mati secara bawaan, karena Google sudah mengingatkan. Bisa dinyalakan per acara.
+- Memindahkan acara ke kalender aplikasi biasa menghapusnya dari Google; mematikan kalender di Pengaturan hanya menghapus salinannya di aplikasi.
+- HP yang terhubung ke laptop tidak menghubungi Google sendiri: laptop yang menyinkronkan, HP menerima acaranya lewat sinkron HP. HP tanpa laptop menyinkronkan sendiri.
+
 ## Pengembangan
 
 ### Prasyarat
@@ -254,8 +274,9 @@ npm run dev
 ```
 electron/   main.js (jendela, tray, IPC), common.js (handler yang sama untuk desktop dan Android), db.js (SQLite terenkripsi),
             scheduler.js (pengingat, ringkasan, alert, backup), services.js (cuaca, lokasi, market, RSS, libur),
-            io.js (Excel, CSV, ICS), syncServer.js (server sinkron HP), gsheet.js (impor Google Sheets), updater.js (update otomatis), preload.cjs
-shared/     dbcore.js (logika database dan metadata sinkron), sync.js (protokol sinkron, enkripsi, pairing QR), gsheet.js (baca sheet, aturan impor),
+            io.js (Excel, CSV, ICS), syncServer.js (server sinkron HP), gsheet.js (impor Google Sheets), gcal.js (sinkron Google Calendar), updater.js (update otomatis), preload.cjs
+shared/     dbcore.js (logika database dan metadata sinkron), sync.js (protokol sinkron, enkripsi, pairing QR), gsheet.js (baca sheet, aturan impor), gcal.js (aturan sinkron kalender),
+            habits.js (streak, riwayat setahun, periode statistik),
             recur.js (tanggal, pengulangan, parser tugas), wealth.js (perhitungan Total Wealth), weather.js,
             md.js (catatan ke Markdown dan teks), i18n.js + lang-en.js (terjemahan: teks Indonesia jadi kunci, kamus English)
 src/        UI React: App.jsx, pages/*, components/*, lib/*
@@ -279,6 +300,7 @@ assets/     ikon aplikasi dan tray
 - Riwayat clipboard mati secara default. Matikan saat menyalin kata sandi.
 - Di Android, database disimpan di penyimpanan pribadi aplikasi dan dienkripsi AES-256-GCM dengan kunci yang dibuat di HP dan ditandai tidak bisa diekspor (WebCrypto). PIN memakai PBKDF2.
 - Sinkron hanya lewat jaringan lokal, port 47613, dan server di laptop hanya berjalan bila sinkron dinyalakan atau kode QR sedang dibuka. Kode QR berisi kunci acak 256-bit yang berlaku 10 menit. Semua pesan dienkripsi dan diautentikasi AES-256-GCM dengan kunci itu, berstempel waktu dan nonce sehingga tidak bisa diputar ulang. Perangkat yang belum dipasangkan tidak mendapat jawaban apa pun. Memutus HP di laptop langsung mencabut aksesnya.
+- Kunci Apps Script (di dalam kode koneksi Google) memberi akses baca sheet dan baca-tulis Google Calendar milikmu lewat web app itu. Simpan seperti kata sandi. Bocor? Menu **D'Super App → Buat kunci baru** di sheet langsung mematikan kunci lama.
 
 ## Batasan
 

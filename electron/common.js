@@ -5,6 +5,7 @@ import * as db from './db.js';
 import * as svc from './services.js';
 import * as sched from './scheduler.js';
 import * as gsheet from './gsheet.js';
+import * as gcal from './gcal.js';
 import { lang } from '../shared/i18n.js';
 
 const PRIVATE_TABLES = new Set(['note_images']); // binary data: only through img:* and the image protocol
@@ -56,6 +57,12 @@ export function registerCommon(h, { beforeRemove = () => {}, onSetting = () => {
   h('gsheet:status', () => gsheet.status());
   h('gsheet:test', (url, key, since) => gsheet.test(String(url || '').trim(), String(key || '').trim(), String(since || '')));
   h('gsheet:import', () => gsheet.importNow({}));
+  h('gcal:status', () => gcal.status());
+  h('gcal:calendars', () => gcal.calendars());
+  h('gcal:link', (picked) => gcal.setLinked((Array.isArray(picked) ? picked : []).map((p) => ({ id: String(p.id), name: String(p.name || '').slice(0, 80), writable: p.writable !== false }))));
+  h('gcal:sync', () => gcal.syncNow({}));
+  h('gcal:unlink', (appId) => gcal.unlink(String(appId)));
+  h('gcal:auto', (on) => { db.setSetting('gcal', { ...(db.getSetting('gcal', null) || { cals: [] }), auto: !!on }); return true; });
   // note images
   h('img:put', (noteId, mime, bytes) => db.imagePut(String(noteId || ''), String(mime), bytes));
   // bytes of one note image, for the Word export (fetch() of the image URL from the page is a cross-origin request)

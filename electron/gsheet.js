@@ -11,13 +11,14 @@ let last = null; // { at, added, updated, linked, skipped, error }
 
 const cfg = () => db.getSetting('gsheet', null) || {};
 
-/** GET the Apps Script web app. Returns its JSON; throws Error with a code the UI translates. */
-export async function fetchSheet(url, key) {
+/** GET the Apps Script web app with extra query params. Returns its JSON; throws Error with a code the UI translates. */
+export async function callScript(url, key, params = {}) {
   if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(String(url || ''))) throw Object.assign(new Error('URL'), { code: 'URL' });
   const u = new URL(url);
   u.searchParams.set('key', String(key || ''));
+  for (const [k, v] of Object.entries(params)) if (v != null) u.searchParams.set(k, String(v));
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 25000);
+  const t = setTimeout(() => ctl.abort(), 30000);
   let r;
   try { r = await (globalThis.__dsaFetch || fetch)(u.toString(), { signal: ctl.signal, redirect: 'follow' }); }
   catch { throw Object.assign(new Error('NETWORK'), { code: 'NETWORK' }); }
@@ -27,10 +28,18 @@ export async function fetchSheet(url, key) {
   try { j = JSON.parse(text); } catch { /* an HTML page: wrong URL, or the web app is not shared with "Anyone" */ }
   if (!j) throw Object.assign(new Error('NOT_JSON'), { code: 'NOT_JSON' });
   if (j.error === 'forbidden') throw Object.assign(new Error('KEY'), { code: 'KEY' });
-  if (j.error) throw Object.assign(new Error(String(j.error)), { code: 'SCRIPT' });
+  if (j.error) throw Object.assign(new Error(String(j.error)), { code: 'SCRIPT', detail: String(j.error) });
+  return j;
+}
+
+export async function fetchSheet(url, key) {
+  const j = await callScript(url, key);
   if (!Array.isArray(j.header) || !Array.isArray(j.rows)) throw Object.assign(new Error('FORMAT'), { code: 'FORMAT' });
   return j;
 }
+
+/** The saved connection (web app URL + key), shared by Sheets and Calendar. */
+export const connection = () => { const c = cfg(); return { url: c.url || '', key: c.key || '' }; };
 
 const context = (since) => ({ cats: db.list('fin_categories'), history: db.list('fin_tx', { order: 'date desc', limit: 500 }), since });
 

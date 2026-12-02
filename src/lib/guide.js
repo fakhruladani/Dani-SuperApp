@@ -44,6 +44,7 @@ const GUIDE_ID = [
       ['Deskripsi hari', 'Klik sebuah tanggal, lalu tulis catatan di panel kanan. Tersimpan otomatis.'],
       ['Pindah jadwal', 'Seret acara ke tanggal/jam lain, atau tarik ujungnya untuk mengubah durasi.'],
       ['Kalender & warna', 'Panel kanan bawah: tampilkan/sembunyikan kalender, ubah warna, tambah kalender baru, tampilkan libur nasional dan tenggat tugas.'],
+      ['Google Calendar', 'Pengaturan → Google → Pilih kalender: acara dari kalender Google yang dipilih tampil di sini, dan acara yang kamu buat, ubah, atau hapus di kalender itu ikut berubah di Google (otomatis tiap 3 menit, atau tombol "Sinkron Google" di panel kanan bawah). Acara berulang dari Google hanya bisa diubah di Google.'],
       ['Impor/ekspor', 'File .ics dari Google Calendar atau Outlook lewat tombol di panel kanan bawah.']
     ],
     open: { page: 'cal' }
@@ -101,7 +102,9 @@ const GUIDE_ID = [
       ['Mode jangan ganggu', 'Selama sesi fokus, alert harga dan ringkasan pagi ditahan. Pengingat acara tetap muncul.'],
       ['Tugas bahasa alami', 'Kata yang dikenali: hari ini, besok, lusa, nama hari, 12/11, jam 9, 14.30, #tag, !tinggi.'],
       ['Edit tugas', 'Klik judul tugas untuk mengatur tenggat, jam, prioritas, pengingat, dan catatan.'],
-      ['Kebiasaan', 'Centang kotak per hari. Angka di kanan adalah streak hari berturut-turut.']
+      ['Kebiasaan', 'Centang kotak per hari. Angka di kanan adalah streak hari berturut-turut. Panah di atas tabel membuka minggu-minggu sebelumnya.'],
+      ['Riwayat kebiasaan', 'Tombol "Riwayat" di kartu Kebiasaan: satu kotak per hari untuk setahun penuh, jumlah hari, persentase, streak, dan streak terpanjang. Klik kotak untuk mencentang hari yang terlewat.'],
+      ['Statistik', 'Pilih 7 hari, 30 hari, 12 minggu, atau 12 bulan, lalu panah untuk melihat periode sebelumnya: waktu fokus, sesi, tugas selesai, dan rata-rata per hari.']
     ],
     open: { page: 'focus' }
   },

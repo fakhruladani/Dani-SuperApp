@@ -3,7 +3,7 @@ import Icon from './components/Icon.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import LockScreen from './components/LockScreen.jsx';
 import { Modal } from './components/ui.jsx';
-import { api, on, AppCtx, useNow, DB, useQuery, useMobile, isAndroid } from './lib/api.js';
+import { api, on, AppCtx, useNow, DB, useQuery, useMobile, useMedia, isAndroid } from './lib/api.js';
 import { useFocusTimer, useFocusLeft, mmss } from './lib/focus.js';
 import { fmtDateLong, pad, toLocalDate, expandAll } from '../shared/recur.js';
 import Home from './pages/Home.jsx';
@@ -51,6 +51,7 @@ export default function App() {
   const lastActive = useRef(Date.now());
   const mobile = useMobile();
   const android = isAndroid();
+  const compact = useMedia('(max-width: 1100px)') && !mobile; // half-screen snap etc.: icon-only menu
   const [more, setMore] = useState(false);
   useEffect(() => { document.documentElement.classList.toggle('mobile', mobile); }, [mobile]);
 
@@ -70,6 +71,10 @@ export default function App() {
         if (ev.added || ev.updated) pushToast(T('Google Sheets: {a} transaksi baru, {u} diperbarui', { a: ev.added, u: ev.updated }));
         else if (ev.error && !ev.quiet) pushToast({ text: T('Impor Google Sheets gagal. Lihat Pengaturan → Google Sheets.'), error: true });
         else if (!ev.error && !ev.quiet) pushToast(ev.linked ? T('Google Sheets tersinkron · {n} baris cocok dengan transaksi yang sudah ada', { n: ev.linked }) : T('Google Sheets sudah tersinkron, tidak ada transaksi baru'));
+      }),
+      on('gcal:event', (ev) => {
+        if (ev.error && !ev.quiet) pushToast({ text: T('Sinkron Google Calendar gagal. Lihat Pengaturan → Google.'), error: true });
+        else if (!ev.error && !ev.quiet) pushToast(T('Google Calendar tersinkron · {a} dari Google, {b} ke Google', { a: ev.pulled, b: ev.pushed }));
       }),
       on('sync:event', (ev) => {
         if (ev.type === 'synced' && !ev.quiet) pushToast(T('Sinkron selesai · {n} perubahan masuk', { n: ev.result?.received || 0 }));
@@ -150,8 +155,8 @@ export default function App() {
 
   return (
     <AppCtx.Provider value={ctx}>
-      <div className={`shell ${mobile ? 'is-mobile' : ''}`}>
-        {!mobile && <><nav className="sidebar" aria-label={T("Menu utama")} style={{ width: sidebarW.width }}>
+      <div className={`shell ${mobile ? 'is-mobile' : ''} ${compact ? 'compact' : ''} ${android ? '' : 'desk'}`}>
+        {!mobile && <><nav className="sidebar" aria-label={T("Menu utama")} style={{ width: compact ? undefined : sidebarW.width }}>
           <div className="brand">
             <div className="logo">D</div>
             <div className="col" style={{ gap: 0 }}>
@@ -171,9 +176,9 @@ export default function App() {
           <div className="col" style={{ marginTop: 'auto', gap: 8 }}>
             {(focus.running || focus.left < focus.total) && <FocusMini focus={focus} onClick={() => nav('focus')} />}
             <button data-tour="nav-guide" className={`nav ${page === 'guide' ? 'on' : ''}`} onClick={() => nav('guide')} title={T("Panduan (F1)")}><Icon name="book" /><span>{T("Panduan")}</span></button>
-            <button className={`nav ${page === 'settings' ? 'on' : ''}`} onClick={() => nav('settings')}><Icon name="gear" /><span>{T("Pengaturan")}</span></button>
-            <div className="row" style={{ gap: 6 }}>
-              <button className="btn grow" onClick={toggleTheme} title={T("Ganti tema")}>
+            <button className={`nav ${page === 'settings' ? 'on' : ''}`} onClick={() => nav('settings')} title={T("Pengaturan")}><Icon name="gear" /><span>{T("Pengaturan")}</span></button>
+            <div className="row side-foot" style={{ gap: 6 }}>
+              <button className="btn grow theme-btn" onClick={toggleTheme} title={T("Ganti tema")}>
                 <Icon name={dark ? 'sun' : 'moon'} size="sm" />{dark ? T("Terang") : T("Gelap")}
               </button>
               {pinSet && <button className="btn" aria-label={T("Kunci aplikasi (Ctrl+L)")} title={T("Kunci (Ctrl+L)")} onClick={() => setLocked(true)}><Icon name="lock" size="sm" /></button>}
@@ -181,14 +186,14 @@ export default function App() {
           </div>
         </nav>
 
-        <Resizer panel={sidebarW} className="edge" label={T('Ubah lebar menu')} /></>}
+        {!compact && <Resizer panel={sidebarW} className="edge" label={T('Ubah lebar menu')} />}</>}
         <div className="main">
           <header className="topbar">
             <div className="title">
               <span style={{ fontWeight: 800, fontSize: 19 }}>{TITLES[page]}</span>
               {!mobile && <Clock />}
             </div>
-            {mobile ? (
+            {mobile || compact ? (
               <button className="icb" aria-label={T("Cari apa saja…")} onClick={() => setPalette(true)}><Icon name="search" /></button>
             ) : (
               <button className="searchbox" onClick={() => setPalette(true)}>

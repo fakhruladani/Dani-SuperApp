@@ -16,6 +16,7 @@ import { toMarkdown, imageIds, toText } from '../shared/md.js';
 import { registerCommon } from './common.js';
 import * as syncSrv from './syncServer.js';
 import * as gsheet from './gsheet.js';
+import * as gcal from './gcal.js';
 
 // Images in notes are served from the encrypted database: <img src="dsa-img://img/<id>">
 protocol.registerSchemesAsPrivileged([{ scheme: 'dsa-img', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -79,7 +80,7 @@ const webPreferences = { preload: path.join(__dirname, 'preload.cjs'), contextIs
 function createMain() {
   const c = themeColors();
   mainWin = new BrowserWindow({
-    width: 1380, height: 880, minWidth: 980, minHeight: 640, show: false, backgroundColor: c.bg,
+    width: 1380, height: 880, minWidth: 420, minHeight: 440, show: false, backgroundColor: c.bg,
     title: "D'Super App", icon: asset('icon.png'),
     titleBarStyle: 'hidden', titleBarOverlay: { color: c.surface, symbolColor: c.text, height: 44 },
     webPreferences
@@ -524,7 +525,7 @@ app.whenReady().then(async () => {
     if (hadData) { try { backupNow(`-sebelum-v${app.getVersion()}`); } catch (e) { console.error('[backup]', e); } }
     db.setSetting('app.version', app.getVersion(), true);
   }
-  db.onChange((tables) => broadcast('db:changed', tables));
+  db.onChange((tables) => { broadcast('db:changed', tables); gcal.changed(tables); });
   registerIpc();
   applyTheme();
   // started by Windows in the tray: create the window only when it is opened (saves RAM at boot)
@@ -543,6 +544,7 @@ app.whenReady().then(async () => {
   nativeTheme.on('updated', () => { const c = themeColors(); try { mainWin?.setTitleBarOverlay({ color: c.surface, symbolColor: c.text, height: 44 }); } catch { /* */ } broadcast('theme:changed', { dark: effectiveDark(), setting: db.getSetting('theme', 'system') }); });
   syncSrv.init({ onEvent: (ev) => broadcast('sync:event', ev) });
   gsheet.start({ onEvent: (ev) => broadcast('gsheet:event', ev) });
+  gcal.start({ onEvent: (ev) => broadcast('gcal:event', ev) });
   if (db.getSetting('syncEnabled', false)) syncSrv.start();
   sched.start({ notify, send: broadcast, backup: backupNow });
   const wake = () => { sched.wake(); broadcast('power:resume', Date.now()); };

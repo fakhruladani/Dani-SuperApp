@@ -477,3 +477,46 @@ html.mobile .news-thumb { width: 64px; height: 48px; }
 html.mobile .overlay:has(.palette) { align-items: flex-start; }
 html.mobile .modal.palette { border-radius: 0 0 20px 20px; padding-top: env(safe-area-inset-top); }
 html.mobile .palette .kbd { display: none; }
+
+/* ---------- narrow desktop windows (Windows snap: half / quarter screen) ---------- */
+/* icon-only menu under 1100 px */
+.shell.compact .sidebar { width: 68px; padding: 14px 10px 16px; gap: 14px; }
+.shell.compact .brand { justify-content: center; padding: 4px 0; }
+.shell.compact .brand > .col, .shell.compact .nav > span:not(.badge), .shell.compact .side-foot .btn > :not(.ic) { display: none; }
+.shell.compact .nav { justify-content: center; padding: 0; position: relative; }
+.shell.compact .nav .badge { position: absolute; top: 2px; right: 2px; margin: 0; padding: 0 5px !important; font-size: 10px; }
+.shell.compact .side-foot { flex-direction: column; }
+.shell.compact .side-foot .btn { padding: 0; justify-content: center; }
+.shell.compact .topbar { padding-left: 16px; gap: 6px; }
+.shell.compact .page { padding: 16px; }
+@media (max-width: 1000px) {
+  html:not(.mobile) .cal-layout { flex-direction: column; height: auto; }
+  html:not(.mobile) .cal-main { height: 70vh; flex: none; }
+  html:not(.mobile) .cal-side { width: 100% !important; overflow: visible; }
+  html:not(.mobile) .page.full:has(.cal-layout) { height: auto; }
+  html:not(.mobile) .cal-layout .resizer { display: none; }
+}
+/* phone layout inside a desktop window: leave room for the window buttons, keep the bar draggable */
+.shell.is-mobile.desk .topbar { padding: 0 146px 0 14px; -webkit-app-region: drag; }
+.shell.is-mobile.desk .topbar > * { -webkit-app-region: no-drag; }
+.shell.is-mobile.desk .topbar .title { -webkit-app-region: drag; }
+.shell.compact .side-foot .theme-btn { display: none; }
+/* side panels (budget, wealth, project details) go under the main panel when the window is narrow */
+@media (max-width: 1060px) {
+  html:not(.mobile) .page .row:has(> .resizer) { flex-direction: column; align-items: stretch !important; }
+  html:not(.mobile) .page .row:has(> .resizer) > :not(.resizer) { width: 100% !important; flex: none !important; align-self: stretch !important; min-width: 0; }
+  html:not(.mobile) .page .row:has(> .resizer) > .resizer { display: none; }
+}
+/* habit history (year grid) */
+.hh { padding: 12px 0; border-top: 1px solid var(--border); }
+.hh-scroll { overflow-x: auto; padding-bottom: 4px; }
+.hh-grid { display: flex; gap: 3px; width: max-content; }
+.hh-col { display: flex; flex-direction: column; gap: 3px; }
+.hh-col > * { height: 14px; }
+.hh-dows > span { width: 26px; font-size: 10px; line-height: 14px; color: var(--muted); }
+.hh-mon { font-size: 10px; line-height: 14px; color: var(--muted); width: 14px; overflow: visible; white-space: nowrap; }
+.hc { display: block; width: 14px; height: 14px; border-radius: 3px; border: 0; padding: 0; background: var(--surface2); }
+.hc.on { background: var(--k, var(--accent)); }
+.hc.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.hc.out { background: transparent; }
+.hc:disabled { opacity: .45; }

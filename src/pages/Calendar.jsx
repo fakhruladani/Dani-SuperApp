@@ -57,6 +57,7 @@ export function EventModal({ initial, calendars, onClose, defaultReminder = 30 }
         <button className="btn" onClick={() => onClose(false)}>{T("Batal")}</button>
         <button className="btn pri" onClick={save}>{T("Simpan")}</button>
       </>}>
+      {initial.id && app.settings.gcalState?.[initial.id]?.ro ? <span className="chip" style={{ alignSelf: 'flex-start', whiteSpace: 'normal' }}>{T('Dari Google Calendar (hanya baca): acara berulang atau kalender milik orang lain. Ubah di Google; perubahan di sini akan ditimpa.')}</span> : null}
       <input className="field" aria-label={T("Judul")} placeholder={T("Judul, mis. Rapat tim")} value={f.title} onChange={set('title')} onKeyDown={(e) => e.key === 'Enter' && save()} style={{ fontSize: 18, fontWeight: 700 }} />
       <div className="row"><Switch on={f.all_day} onChange={set('all_day')} label={T("Seharian")} /><span style={{ fontWeight: 600 }}>{T("Seharian")}</span></div>
       <div style={{ display: 'grid', gridTemplateColumns: f.all_day ? '1fr 1fr' : '1.3fr 1fr 1.3fr 1fr', gap: 10 }}>
@@ -100,6 +101,15 @@ const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 const shiftMonth = (key, n) => monthKey(new Date(+key.slice(0, 4), +key.slice(5, 7) - 1 + n, 1));
 const monthTitle = (key) => `${MONTH_ID[+key.slice(5, 7) - 1]} ${key.slice(0, 4)}`;
 const rangeStartFor = (key) => shiftMonth(key, -Math.floor(SPAN / 2)) + '-01';
+
+/** "Sync Google" when Google calendars are linked, otherwise a shortcut to connecting them. */
+function GoogleButton() {
+  const app = useApp();
+  const [busy, setBusy] = useState(false);
+  const linked = (app.settings.gcal?.cals || []).length > 0;
+  if (!linked) return <button className="btn sm" onClick={() => app.nav('settings', { tab: 'gsheet' })}><Icon name="link" size="sm" />{T("Hubungkan Google Calendar")}</button>;
+  return <button className="btn sm" disabled={busy} onClick={async () => { setBusy(true); try { await api('gcal:sync'); } finally { setBusy(false); } }}><Icon name="refresh" size="sm" className={busy ? 'spin' : ''} />{T("Sinkron Google")}</button>;
+}
 
 export default function Calendar() {
   const app = useApp();
@@ -394,6 +404,7 @@ export default function Calendar() {
               <div key={c.id} className="row" style={{ fontSize: 13 }}>
                 <button className={`chk ${c.visible !== 0 ? 'on' : ''} k-${c.color}`} style={c.visible !== 0 ? { background: 'var(--k)', borderColor: 'var(--k)' } : { borderColor: 'var(--k)' }} aria-label={T('Tampilkan {t}', { t: c.name })} onClick={() => DB.save('calendars', { id: c.id, visible: c.visible === 0 ? 1 : 0 })}><Icon name="check" size="sm" /></button>
                 <span className="grow">{c.name}</span>
+                {String(c.src || '').startsWith('gcal:') && <span className="chip" title={T('Tersinkron dengan Google Calendar')} style={{ padding: '0 6px', fontSize: 10 }}>G</span>}
                 <button className="icb sm" aria-label={`Edit ${c.name}`} onClick={() => setCalModal(c)}><Icon name="edit" size="sm" /></button>
               </div>
             ))}
@@ -406,6 +417,7 @@ export default function Calendar() {
               <span className="grow">{T("Tenggat tugas")}</span>
             </div>
             <div className="row wrap" style={{ marginTop: 6 }}>
+              <GoogleButton />
               <button className="btn sm" onClick={async () => { const n = await api('import:ics', cals.data?.[0]?.id); if (n != null) app.toast(T('{n} acara diimpor', { n })); }}><Icon name="upload" size="sm" />{T("Impor .ics")}</button>
               <button className="btn sm" onClick={async () => { const p = await api('export:ics'); if (p) app.toast(T("Kalender diekspor")); }}><Icon name="download" size="sm" />{T("Ekspor .ics")}</button>
             </div>
@@ -417,7 +429,8 @@ export default function Calendar() {
       {modal && <EventModal initial={modal} calendars={cals.data || []} defaultReminder={app.settings.reminderDefault ?? 30} onClose={() => setModal(null)} />}
       {calModal && (
         <Modal title={calModal.id ? T("Edit kalender") : T("Kalender baru")} width={420} onClose={() => setCalModal(null)} footer={<>
-          {calModal.id && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={async () => { const n = (events.data || []).filter((e) => e.calendar_id === calModal.id).length; if (!(await app.confirm(n ? T('Hapus kalender “{t}” dan {n} acaranya?', { t: calModal.name, n }) : T('Hapus kalender “{t}”?', { t: calModal.name }), { danger: true, ok: T("Hapus") }))) return; await DB.removeWhere('events', { calendar_id: calModal.id }); await DB.remove('calendars', calModal.id); setCalModal(null); }}>{T("Hapus")}</button>}
+          {calModal.id && String(calModal.src || '').startsWith('gcal:') && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={async () => { if (!(await app.confirm(T('Lepas “{t}” dari aplikasi? Kalender dan acaranya tetap ada di Google.', { t: calModal.name }), { ok: T('Lepas') }))) return; await api('gcal:unlink', calModal.id); setCalModal(null); }}>{T("Lepas dari aplikasi")}</button>}
+          {calModal.id && !String(calModal.src || '').startsWith('gcal:') && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={async () => { const n = (events.data || []).filter((e) => e.calendar_id === calModal.id).length; if (!(await app.confirm(n ? T('Hapus kalender “{t}” dan {n} acaranya?', { t: calModal.name, n }) : T('Hapus kalender “{t}”?', { t: calModal.name }), { danger: true, ok: T("Hapus") }))) return; await DB.removeWhere('events', { calendar_id: calModal.id }); await DB.remove('calendars', calModal.id); setCalModal(null); }}>{T("Hapus")}</button>}
           <button className="btn" onClick={() => setCalModal(null)}>{T("Batal")}</button>
           <button className="btn pri" onClick={async () => { if (!calModal.name.trim()) return; await DB.save('calendars', calModal); setCalModal(null); }}>{T("Simpan")}</button>
         </>}>

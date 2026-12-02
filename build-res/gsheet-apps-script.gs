@@ -17,6 +17,10 @@
  * "Anyone" di langkah 2 artinya siapa pun boleh memanggil URL ini, tapi tanpa kunci yang benar
  * jawabannya hanya {"error":"forbidden"}. Isi sheet tidak pernah terbuka untuk umum.
  * Ganti kunci: menu D'Super App -> Buat kunci baru, lalu hubungkan ulang aplikasi.
+ *
+ * Google Calendar (sejak D'Super App 1.2): skrip yang sama juga membaca dan menulis kalendermu.
+ * Setelah menempel versi baru skrip ini: Deploy -> Manage deployments -> ikon pensil -> Version: New version
+ * -> Deploy, lalu izinkan akses Kalender. URL dan kunci tidak berubah.
  */
 
 const SHEET_NAME = ''; // kosong = sheet (tab) pertama
@@ -80,6 +84,18 @@ function makeCode(url) {
 function doGet(e) {
   const key = PropertiesService.getScriptProperties().getProperty('DSA_KEY');
   if (!key || !e || !e.parameter || e.parameter.key !== key) return json_({ error: 'forbidden' });
+  const a = e.parameter.action || 'sheet';
+  try {
+    if (a === 'cals') return json_(calendars_());
+    if (a === 'events') return json_(events_(e.parameter));
+    if (a === 'push') return json_(push_(JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(e.parameter.p)).getDataAsString())));
+  } catch (err) {
+    return json_({ error: String(err && err.message || err) });
+  }
+  return sheet_();
+}
+
+function sheet_() {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -108,6 +124,97 @@ function doGet(e) {
     });
     if (changed && rows.length) sh.getRange(2, idCol + 1, rows.length, 1).setValues(rows.map(function (r) { return [r[idCol]]; }));
     return json_({ v: 1, sheet: sh.getName(), tz: tz, header: header, rows: rows });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+// ---------------- Google Calendar (dua arah) ----------------
+// D'Super App membaca acara (action=events), lalu menulis perubahan dari aplikasi (action=push).
+// Acara berulang dari Google tampil di aplikasi sebagai acara biasa yang hanya-baca.
+
+function calendars_() {
+  const def = CalendarApp.getDefaultCalendar().getId();
+  return {
+    v: 1,
+    calendars: CalendarApp.getAllCalendars().map(function (c) {
+      return { id: c.getId(), name: c.getName(), color: c.getColor(), primary: c.getId() === def, writable: c.isOwnedByMe(), hidden: c.isHidden(), tz: c.getTimeZone() };
+    })
+  };
+}
+
+function cal_(id) {
+  const c = CalendarApp.getCalendarById(id);
+  if (!c) throw new Error('calendar not found');
+  return c;
+}
+
+function events_(p) {
+  const tz = p.tz || Session.getScriptTimeZone();
+  const c = cal_(p.cal);
+  const from = Utilities.parseDate(p.from + ' 00:00', tz, 'yyyy-MM-dd HH:mm');
+  const to = Utilities.parseDate(p.to + ' 23:59', tz, 'yyyy-MM-dd HH:mm');
+  const fmt = function (d, pattern) { return Utilities.formatDate(d, tz, pattern); };
+  const list = c.getEvents(from, to).map(function (ev) {
+    const all = ev.isAllDayEvent();
+    return {
+      id: ev.getId(),
+      title: ev.getTitle(),
+      description: ev.getDescription() || '',
+      location: ev.getLocation() || '',
+      allDay: all,
+      start: all ? fmt(ev.getAllDayStartDate(), 'yyyy-MM-dd') : fmt(ev.getStartTime(), "yyyy-MM-dd'T'HH:mm"),
+      end: all ? fmt(ev.getAllDayEndDate(), 'yyyy-MM-dd') : fmt(ev.getEndTime(), "yyyy-MM-dd'T'HH:mm"), // all-day: exclusive
+      updated: ev.getLastUpdated().toISOString(),
+      recurring: ev.isRecurringEvent()
+    };
+  });
+  return { v: 1, cal: p.cal, events: list };
+}
+
+function recurrence_(repeat, until, tz) {
+  const r = CalendarApp.newRecurrence();
+  const rule = repeat === 'daily' ? r.addDailyRule() : repeat === 'weekly' ? r.addWeeklyRule() : repeat === 'monthly' ? r.addMonthlyRule() : r.addYearlyRule();
+  if (until) rule.until(Utilities.parseDate(until + ' 23:59', tz, 'yyyy-MM-dd HH:mm'));
+  return r;
+}
+
+function create_(c, ev, tz) {
+  const opts = { description: ev.description || '', location: ev.location || '' };
+  const d = function (s) { return ev.allDay ? Utilities.parseDate(s, tz, 'yyyy-MM-dd') : Utilities.parseDate(s, tz, "yyyy-MM-dd'T'HH:mm"); };
+  const rep = ev.repeat && ev.repeat !== 'none';
+  let out;
+  if (ev.allDay) out = rep ? c.createAllDayEventSeries(ev.title, d(ev.start), recurrence_(ev.repeat, ev.until, tz), opts) : c.createAllDayEvent(ev.title, d(ev.start), d(ev.end), opts);
+  else out = rep ? c.createEventSeries(ev.title, d(ev.start), d(ev.end), recurrence_(ev.repeat, ev.until, tz), opts) : c.createEvent(ev.title, d(ev.start), d(ev.end), opts);
+  return { id: out.getId(), updated: (out.getLastUpdated ? out.getLastUpdated() : new Date()).toISOString() };
+}
+
+function push_(q) {
+  const tz = q.tz || Session.getScriptTimeZone();
+  const c = cal_(q.cal);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (q.op === 'create') return create_(c, q.ev, tz);
+    const old = q.id ? c.getEventById(q.id) : null;
+    if (q.op === 'delete') {
+      if (old) { if (old.isRecurringEvent()) old.getEventSeries().deleteEventSeries(); else old.deleteEvent(); }
+      return { ok: true };
+    }
+    // update: a plain event is changed in place; anything involving a series is recreated
+    const ev = q.ev;
+    const rep = ev.repeat && ev.repeat !== 'none';
+    if (!old || rep || old.isRecurringEvent() || old.isAllDayEvent() !== !!ev.allDay) {
+      if (old) { if (old.isRecurringEvent()) old.getEventSeries().deleteEventSeries(); else old.deleteEvent(); }
+      return create_(c, ev, tz);
+    }
+    old.setTitle(ev.title);
+    old.setDescription(ev.description || '');
+    old.setLocation(ev.location || '');
+    if (ev.allDay) old.setAllDayDates(Utilities.parseDate(ev.start, tz, 'yyyy-MM-dd'), Utilities.parseDate(ev.end, tz, 'yyyy-MM-dd'));
+    else old.setTime(Utilities.parseDate(ev.start, tz, "yyyy-MM-dd'T'HH:mm"), Utilities.parseDate(ev.end, tz, "yyyy-MM-dd'T'HH:mm"));
+    return { id: old.getId(), updated: old.getLastUpdated().toISOString() };
   } finally {
     lock.releaseLock();
   }

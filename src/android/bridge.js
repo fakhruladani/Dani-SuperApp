@@ -19,11 +19,12 @@ import { imageUrl, imageSrc } from './images.js';
 import * as reminders from './reminders.js';
 import * as sync from './syncClient.js';
 import * as gsheet from '../../electron/gsheet.js';
+import * as gcal from '../../electron/gcal.js';
 import { toText } from '../../shared/md.js';
 import { t as T, setLang, lang } from '../../shared/i18n.js';
 import { b64 } from '../../shared/sync.js';
 
-const EVENTS = new Set(['db:changed', 'reminder:fire', 'nav', 'theme:changed', 'power:resume', 'power:lock', 'quick:shown', 'update:status', 'sync:event', 'gsheet:event']);
+const EVENTS = new Set(['db:changed', 'reminder:fire', 'nav', 'theme:changed', 'power:resume', 'power:lock', 'quick:shown', 'update:status', 'sync:event', 'gsheet:event', 'gcal:event']);
 const listeners = new Map();
 function emit(event, data) { for (const cb of listeners.get(event) || []) { try { cb(data); } catch (e) { console.error(e); } } }
 
@@ -159,18 +160,20 @@ export async function install() {
     emit('db:changed', tables);
     if (tables.some((t) => ['events', 'tasks', 'settings'].includes(t))) reminders.replan();
     if (!sync.isBusy() && tables.some((t) => t !== 'reminder_log')) sync.changed();
+    if (!sync.isBusy()) gcal.changed(tables);
   });
   darkQuery.addEventListener('change', () => { emit('theme:changed', { dark: isDark(), setting: db.getSetting('theme', 'system') }); paintBars(); });
   paintBars();
   sched.start({ notify: (n) => emit('reminder:fire', n.payload || {}), send: emit, reminders: false, brief: false, backup: null });
   sync.init({ deviceName: () => model, onEvent: (ev) => emit('sync:event', ev) });
   gsheet.start({ onEvent: (ev) => emit('gsheet:event', ev) });
+  gcal.start({ onEvent: (ev) => emit('gcal:event', ev), active: () => !db.peers().length }); // paired with a laptop: the laptop talks to Google
   reminders.init({ tap: (extra) => { const nav = extra.type === 'brief' ? { nav: 'home' } : { nav: extra.type === 'task' ? 'focus' : 'cal', date: extra.date }; pendingNav = nav; emit('nav', nav); } });
 
   addEventListener('pagehide', () => { db.saveNow(); state.save(); });
   if (Capacitor.isNativePlatform()) {
     CapApp.addListener('pause', () => { db.saveNow(); state.save(); });
-    CapApp.addListener('resume', () => { sched.wake(); emit('power:resume', Date.now()); sync.syncAll({ quiet: true }); reminders.replan(); gsheet.importNow({ quiet: true }); });
+    CapApp.addListener('resume', () => { sched.wake(); emit('power:resume', Date.now()); sync.syncAll({ quiet: true }); reminders.replan(); gsheet.importNow({ quiet: true }); if (!db.peers().length) gcal.syncNow({ quiet: true }); });
     CapApp.addListener('backButton', () => {
       // close the top-most popup first (they all listen for Esc), else go back to Beranda, else leave
       if (document.querySelector('.overlay, .ctx-menu, .menu-pop, .tag-pop, .qb, .sheet')) { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return; }

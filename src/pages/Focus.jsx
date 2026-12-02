@@ -4,7 +4,8 @@ import Icon from '../components/Icon.jsx';
 import { Modal, Seg, Field, ColorPick } from '../components/ui.jsx';
 import { DB, useApp, useNow, useQuery, themeColors } from '../lib/api.js';
 import { mmss, useFocusLeft } from '../lib/focus.js';
-import { toLocalDate, addDays, parseQuickTask, DOW_ID, parseLocal } from '../../shared/recur.js';
+import { toLocalDate, addDays, parseQuickTask, DOW_ID, MONTH_SHORT, parseLocal } from '../../shared/recur.js';
+import { streaks, yearGrid, rate, statPeriod } from '../../shared/habits.js';
 import { T } from '../lib/i18n.js';
 import { openMenu } from '../components/ContextMenu.jsx';
 import { taskItems } from '../lib/menus.js';
@@ -43,19 +44,37 @@ function Pomodoro() {
   );
 }
 
+const short = (s) => `${Number(s.slice(8))} ${MONTH_SHORT[Number(s.slice(5, 7)) - 1]}`;
+
 function Habits({ today }) {
   const app = useApp();
   const habits = useQuery(() => DB.list('habits', { where: { archived: { ne: 1 } }, order: 'sort' }), [], ['habits']);
-  const start = addDays(parseLocal(today), -((parseLocal(today).getDay() + 6) % 7)); // Monday
+  const logs = useQuery(() => DB.list('habit_logs'), [], ['habit_logs']); // the whole history: a few rows per day
+  const sets = useMemo(() => {
+    const m = {};
+    for (const l of logs.data || []) (m[l.habit_id] ||= new Set()).add(l.date);
+    return m;
+  }, [logs.data]);
+  const [week, setWeek] = useState(0); // 0 = this week, -1 = last week, ...
+  const [big, setBig] = useState(false);
+  const start = addDays(parseLocal(today), -((parseLocal(today).getDay() + 6) % 7) + 7 * week); // Monday
   const days = Array.from({ length: 7 }, (_, i) => toLocalDate(addDays(start, i)));
-  const logs = useQuery(() => DB.list('habit_logs', { where: { date: { gte: toLocalDate(addDays(start, -60)) } } }), [today], ['habit_logs']);
   const [edit, setEdit] = useState(null);
-  const has = (hid, d) => (logs.data || []).some((l) => l.habit_id === hid && l.date === d);
+  const has = (hid, d) => !!sets[hid]?.has(d);
   const toggle = (hid, d) => (has(hid, d) ? DB.remove('habit_logs', `${hid}|${d}`) : DB.save('habit_logs', { id: `${hid}|${d}`, habit_id: hid, date: d }));
-  const streak = (hid) => { let n = 0; let d = parseLocal(today); if (!has(hid, today)) d = addDays(d, -1); while (has(hid, toLocalDate(d))) { n++; d = addDays(d, -1); } return n; };
   return (
     <section className="card pad col" style={{ flex: '1 1 380px', gap: 10 }}>
-      <div className="row"><h2 className="h2 grow">{T("Kebiasaan minggu ini")}</h2><button className="btn sm" onClick={() => setEdit({ name: '', color: 'c1', sort: (habits.data || []).length, archived: 0 })}><Icon name="plus" size="sm" />{T("Kebiasaan|add")}</button></div>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <h2 className="h2 grow">{week === 0 ? T("Kebiasaan minggu ini") : T("Kebiasaan")}</h2>
+        <button className="btn sm" onClick={() => setBig(true)} title={T("Riwayat lengkap per tahun")}><Icon name="calcheck" size="sm" />{T("Riwayat")}</button>
+        <button className="btn sm" onClick={() => setEdit({ name: '', color: 'c1', sort: (habits.data || []).length, archived: 0 })}><Icon name="plus" size="sm" />{T("Kebiasaan|add")}</button>
+      </div>
+      <div className="row" style={{ gap: 6 }}>
+        <button className="icb sm" aria-label={T("Minggu sebelumnya")} onClick={() => setWeek(week - 1)}><Icon name="left" size="sm" /></button>
+        <span className="mut num" style={{ fontSize: 12, minWidth: 92, textAlign: 'center' }}>{short(days[0])} – {short(days[6])}</span>
+        <button className="icb sm" aria-label={T("Minggu berikutnya")} disabled={week >= 0} onClick={() => setWeek(week + 1)}><Icon name="right" size="sm" /></button>
+        {week !== 0 && <button className="btn sm ghost" onClick={() => setWeek(0)}>{T("Minggu ini")}</button>}
+      </div>
       <div style={{ overflowX: 'auto' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '130px repeat(7, 32px) 60px', gap: 8, alignItems: 'center', minWidth: 430 }}>
           <span />
@@ -65,15 +84,17 @@ function Habits({ today }) {
             <Fragment key={h.id}>
               <button className="btn ghost sm" style={{ justifyContent: 'flex-start', padding: '0 4px' }} onClick={() => setEdit(h)} onContextMenu={(e) => openMenu(e, [
                 { label: T('Edit kebiasaan'), icon: 'edit', run: () => setEdit(h) },
+                { label: T('Riwayat'), icon: 'calcheck', run: () => setBig(true) },
                 '-',
                 { label: T('Hapus kebiasaan'), icon: 'trash', danger: true, run: async () => { if (await app.confirm(T('Hapus kebiasaan “{t}” dan riwayatnya?', { t: h.name }), { danger: true, ok: T('Hapus') })) DB.remove('habits', h.id); } }
               ])}><span className={`dot k-${h.color}`} />{h.name}</button>
               {days.map((d) => <button key={h.id + d} className={`hb k-${h.color} ${has(h.id, d) ? 'on' : ''} ${d === today ? 'today' : ''}`} aria-label={`${h.name} ${d}`} aria-pressed={has(h.id, d)} disabled={d > today} onClick={() => toggle(h.id, d)} style={d > today ? { opacity: 0.4 } : undefined} />)}
-              <span className="num" style={{ textAlign: 'center', fontWeight: 800 }} title={T("Hari berturut-turut")}>{T('{n} hr', { n: streak(h.id) })}</span>
+              <span className="num" style={{ textAlign: 'center', fontWeight: 800 }} title={T("Hari berturut-turut")}>{T('{n} hr', { n: streaks(sets[h.id] || [], today).current })}</span>
             </Fragment>
           ))}
         </div>
       </div>
+      {big && <HabitHistory habits={habits.data || []} sets={sets} today={today} toggle={toggle} onClose={() => setBig(false)} />}
       {edit && (
         <Modal title={edit.id ? T("Edit kebiasaan") : T("Kebiasaan baru")} width={420} onClose={() => setEdit(null)} footer={<>
           {edit.id && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={async () => { if (await app.confirm(T('Hapus kebiasaan “{t}” dan riwayatnya?', { t: edit.name }), { danger: true, ok: T("Hapus") })) { await DB.remove('habits', edit.id); setEdit(null); } }}>{T("Hapus")}</button>}
@@ -88,30 +109,97 @@ function Habits({ today }) {
   );
 }
 
+/** All habits for a whole year: one square per day (click to fill in a missed day), streaks and rates. */
+function HabitHistory({ habits, sets, today, toggle, onClose }) {
+  const [year, setYear] = useState(Number(today.slice(0, 4)));
+  const grid = useMemo(() => yearGrid(year, today), [year, today]);
+  const thisYear = Number(today.slice(0, 4));
+  useEffect(() => { // narrow screens: show the recent months first
+    document.querySelectorAll('.hh-scroll').forEach((el) => { el.scrollLeft = year === thisYear ? el.scrollWidth : 0; });
+  }, [year, thisYear, habits.length]);
+  return (
+    <Modal title={T("Riwayat kebiasaan")} width={1080} onClose={onClose}>
+      <div className="row" style={{ gap: 6 }}>
+        <button className="icb" aria-label={T("Tahun sebelumnya")} onClick={() => setYear(year - 1)}><Icon name="left" /></button>
+        <span className="num" style={{ fontSize: 18, fontWeight: 800, minWidth: 56, textAlign: 'center' }}>{year}</span>
+        <button className="icb" aria-label={T("Tahun berikutnya")} disabled={year >= thisYear} onClick={() => setYear(year + 1)}><Icon name="right" /></button>
+        <span className="mut grow" style={{ fontSize: 12, textAlign: 'right' }}>{T("Klik kotak untuk mencentang hari yang terlewat.")}</span>
+      </div>
+      {!habits.length && <span className="mut">{T("Belum ada kebiasaan.")}</span>}
+      {habits.map((h) => {
+        const set = sets[h.id] || new Set();
+        const s = streaks(set, today);
+        const r = rate(set, `${year}-01-01`, `${year}-12-31`, today);
+        return (
+          <div key={h.id} className="col hh" style={{ gap: 8 }}>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <span className={`dot k-${h.color}`} /><strong style={{ flex: '1 1 160px', minWidth: 120 }}>{h.name}</strong>
+              <span className="chip">{T('{d} dari {n} hari ({p}%)', { d: r.done, n: r.days, p: r.pct })}</span>
+              <span className="chip">{T('Streak {n} hr', { n: s.current })}</span>
+              <span className="chip">{T('Terpanjang {n} hr', { n: s.longest })}</span>
+            </div>
+            <div className="hh-scroll">
+              <div className="hh-grid">
+                <div className="hh-col hh-dows"><span />{[1, 2, 3, 4, 5, 6, 0].map((d, i) => <span key={d}>{i % 2 === 0 ? DOW_ID[d].slice(0, 3) : ''}</span>)}</div>
+                {grid.weeks.map((w, wi) => {
+                  const m = grid.months.find((x) => x.week === wi);
+                  return (
+                    <div key={w.start} className="hh-col">
+                      <span className="hh-mon">{m ? MONTH_SHORT[m.month] : ''}</span>
+                      {w.days.map((d) => d.inYear
+                        ? <button key={d.date} className={`hc k-${h.color} ${set.has(d.date) ? 'on' : ''} ${d.date === today ? 'today' : ''}`} title={`${short(d.date)} ${d.date.slice(0, 4)}`} aria-label={`${h.name} ${d.date}`} aria-pressed={set.has(d.date)} disabled={d.future} onClick={() => toggle(h.id, d.date)} />
+                        : <span key={d.date} className="hc out" />)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </Modal>
+  );
+}
+
+const RANGES = () => [{ value: 'week', label: T('7 hari') }, { value: 'month', label: T('30 hari') }, { value: 'weeks', label: T('12 minggu') }, { value: 'year', label: T('12 bulan') }];
+
 function Stats({ today }) {
   const app = useApp();
   const C = useMemo(() => themeColors(), [app.dark]); // eslint-disable-line react-hooks/exhaustive-deps
-  const start = addDays(parseLocal(today), -6);
-  const sessions = useQuery(() => DB.list('focus_sessions', { where: { start: { gte: toLocalDate(start) } } }), [today], ['focus_sessions']);
+  const [range, setRange] = useState('week');
+  const [off, setOff] = useState(0);
+  const per = useMemo(() => statPeriod(range, off, today), [range, off, today]);
+  const sessions = useQuery(() => DB.list('focus_sessions', { where: { start: { gte: per.from, lte: per.to + 'T99' } } }), [per.from, per.to], ['focus_sessions']);
   const done = useQuery(() => DB.list('tasks', { where: { done: 1 } }), [], ['tasks']);
-  const days = Array.from({ length: 7 }, (_, i) => toLocalDate(addDays(start, i)));
-  const data = days.map((d) => ({ name: DOW_ID[parseLocal(d).getDay()].slice(0, 3), Menit: (sessions.data || []).filter((s) => s.start.startsWith(d)).reduce((a, s) => a + s.minutes, 0) }));
+  const label = (b) => range === 'week' ? DOW_ID[parseLocal(b.from).getDay()].slice(0, 3) : range === 'month' ? String(Number(b.from.slice(8))) : range === 'weeks' ? short(b.from) : MONTH_SHORT[Number(b.from.slice(5, 7)) - 1];
+  const data = per.buckets.map((b) => ({ name: label(b), Menit: (sessions.data || []).filter((x) => { const d = x.start.slice(0, 10); return d >= b.from && d <= b.to; }).reduce((a, x) => a + x.minutes, 0) }));
   const total = data.reduce((a, x) => a + x.Menit, 0);
-  const doneWeek = (done.data || []).filter((t) => t.done_at && toLocalDate(new Date(t.done_at)) >= toLocalDate(start)).length;
+  const tasksDone = (done.data || []).filter((t) => { if (!t.done_at) return false; const d = toLocalDate(new Date(t.done_at)); return d >= per.from && d <= per.to; }).length;
+  const elapsed = rate([], per.from, per.to, today).days || 1;
   return (
     <section className="card pad col" style={{ flex: '1 1 380px', gap: 10 }}>
-      <h2 className="h2">{T("Statistik 7 hari")}</h2>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <h2 className="h2 grow">{T("Statistik")}</h2>
+        <Seg label={T("Rentang statistik")} value={range} onChange={(v) => { setRange(v); setOff(0); }} options={RANGES()} />
+      </div>
+      <div className="row" style={{ gap: 6 }}>
+        <button className="icb sm" aria-label={T("Periode sebelumnya")} onClick={() => setOff(off - 1)}><Icon name="left" size="sm" /></button>
+        <span className="mut num" style={{ fontSize: 12 }}>{short(per.from)} {per.from.slice(0, 4)} – {short(per.to)} {per.to.slice(0, 4)}</span>
+        <button className="icb sm" aria-label={T("Periode berikutnya")} disabled={off >= 0} onClick={() => setOff(off + 1)}><Icon name="right" size="sm" /></button>
+        {off !== 0 && <button className="btn sm ghost" onClick={() => setOff(0)}>{T("Terbaru")}</button>}
+      </div>
       <div className="row wrap" style={{ gap: 24 }}>
         <div className="col" style={{ gap: 0 }}><span className="lbl">{T("Waktu fokus")}</span><span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{T('{n} j', { n: Math.floor(total / 60) })} {total % 60} m</span></div>
         <div className="col" style={{ gap: 0 }}><span className="lbl">{T("Sesi")}</span><span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{(sessions.data || []).length}</span></div>
-        <div className="col" style={{ gap: 0 }}><span className="lbl">{T("Tugas selesai")}</span><span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{doneWeek}</span></div>
+        <div className="col" style={{ gap: 0 }}><span className="lbl">{T("Tugas selesai")}</span><span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{tasksDone}</span></div>
+        <div className="col" style={{ gap: 0 }}><span className="lbl">{T("Rata-rata per hari")}</span><span className="num" style={{ fontSize: 22, fontWeight: 800 }}>{T('{n} menit', { n: Math.round(total / elapsed) })}</span></div>
       </div>
-      <div style={{ height: 180 }}>
+      <div style={{ height: 200 }}>
         <ResponsiveContainer>
           <BarChart data={data}>
             <CartesianGrid stroke={C.border} vertical={false} />
-            <XAxis dataKey="name" stroke={C.muted} tickLine={false} axisLine={false} />
-            <YAxis stroke={C.muted} tickLine={false} axisLine={false} width={30} />
+            <XAxis dataKey="name" stroke={C.muted} tickLine={false} axisLine={false} interval={range === 'month' ? 2 : 0} fontSize={12} />
+            <YAxis stroke={C.muted} tickLine={false} axisLine={false} width={36} />
             <Tooltip cursor={{ fill: C.surface2 }} contentStyle={{ background: C.surface, border: '1px solid ' + C.border, borderRadius: 10, color: C.text }} formatter={(v) => [T('{n} menit', { n: v }), T('Menit')]} />
             <Bar dataKey="Menit" name={T("Menit")} fill={C.accent} radius={[6, 6, 0, 0]} maxBarSize={32} />
           </BarChart>
