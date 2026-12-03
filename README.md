@@ -27,7 +27,7 @@ Tersedia dalam Bahasa Indonesia dan English (ganti di Pengaturan → Umum → Ba
 | **Panel bisa digeser** | Lebar menu kiri, daftar catatan, panel kalender, anggaran, alert market, ringkasan Total Wealth, daftar proyek, dan daftar isi panduan bisa digeser kiri-kanan. Klik dua kali garisnya untuk ukuran awal. Ukuran diingat. |
 | **Update otomatis** | Aplikasi mengecek GitHub Releases, mengunduh versi baru di latar belakang, lalu menawarkan "Pasang & mulai ulang" dari Pengaturan atau menu tray. |
 | **Dua bahasa** | Indonesia dan English untuk seluruh tampilan, panduan, tur, notifikasi, menu tray, dan ekspor Excel. Data yang kamu tulis sendiri tidak ikut diterjemahkan. |
-| **Google Calendar** | Pilih kalender Google mana yang tampil di Kalender. Sinkron dua arah: acara dari Google masuk, acara yang dibuat, diubah, atau dihapus di aplikasi ikut berubah di Google (tiap 3 menit dan beberapa detik setelah ada perubahan). Memakai koneksi Apps Script yang sama dengan Google Sheets. |
+| **Google Calendar** | Pilih kalender Google mana yang tampil di Kalender. Sinkron dua arah: acara dari Google masuk, acara yang dibuat, diubah, atau dihapus di aplikasi ikut berubah di Google (tiap 3 menit dan beberapa detik setelah ada perubahan). Memakai koneksi Apps Script yang sama dengan Google Sheets. Cara memasang: [Hubungkan Google Sheets dan Google Calendar](#hubungkan-google-sheets-dan-google-calendar). |
 | **Impor Google Sheets** | Transaksi yang ditulis ke Google Sheet (misalnya oleh asisten chat dari pesan "Jajan 10rb") masuk ke Keuangan otomatis (saat dibuka dan tiap 5 menit) atau lewat tombol Sinkron Sheets. Tiap pengguna menghubungkan sheet miliknya dengan satu kode koneksi atau QR. Sheet tetap privat, dibaca lewat Apps Script berkunci. Tidak pernah dobel, editan di aplikasi tidak ditimpa. |
 | **Android** | Aplikasi yang sama untuk HP (APK di halaman Releases): menu di bawah layar, catatan dengan pena jari atau stylus, semua fitur keuangan, kalender, market, fokus, dan proyek. Pengingat dijadwalkan sebagai notifikasi Android, jadi tetap muncul walau aplikasi ditutup. Ekspor catatan ke Word atau teks lewat menu bagikan. |
 | **Sinkron HP dan laptop** | Hubungkan sekali dengan scan kode QR. Setelah itu HP menyamakan data dengan laptop saat dibuka, tiap menit selama terbuka, dan sesaat setelah ada perubahan, selama keduanya di Wi-Fi atau hotspot yang sama. Langsung antar perangkat, terenkripsi AES-256-GCM, tanpa server atau cloud. Gambar catatan ikut. |
@@ -179,57 +179,117 @@ Pengaturan → Umum → **Cek sekarang**. Bila ada versi baru, tombol **Unduh AP
 | Alert harga di latar belakang | Di HP alert harga hanya dicek selama aplikasi terbuka |
 | Ringkasan pagi lengkap | Di HP berisi jumlah agenda dan tugas, tanpa cuaca dan anggaran |
 
-## Impor dari Google Sheets
+## Hubungkan Google Sheets dan Google Calendar
 
-Untuk mencatat pengeluaran lewat chat: asisten (misalnya Muse AI di WhatsApp) menulis tiap transaksi sebagai satu baris di Google Sheet, lalu D'Super App mengimpornya ke Keuangan. Bisa di laptop maupun HP; ID baris sama di keduanya, jadi tidak ada transaksi ganda.
+Opsional. Satu skrip Apps Script kecil yang kamu pasang di Google Sheet milikmu sendiri menghubungkan dua hal sekaligus:
+
+- **Google Sheets → Keuangan.** Tiap baris di sheet (misalnya ditulis asisten chat dari pesan "Jajan 10rb") masuk sebagai transaksi.
+- **Google Calendar ⇄ Kalender.** Kalender Google yang kamu pilih tampil di aplikasi, dan perubahan di aplikasi ikut ke Google.
 
 ```
-"Jajan 10rb" di WhatsApp -> asisten menambah baris di Google Sheet (privat)
--> D'Super App membaca lewat Apps Script + kunci -> transaksi di Keuangan -> sinkron ke HP/laptop
+Google Sheet + Google Calendar milikmu
+        |  Apps Script (web app, hanya menjawab dengan kunci rahasia)
+        v
+D'Super App di laptop  <-- sinkron HP (Wi-Fi) -->  D'Super App di HP
 ```
 
-**Format sheet** (baris 1 = judul kolom; urutan bebas, nama kolom dikenali):
+Tidak ada server D'Super App, tidak ada akun tambahan, dan tidak ada data yang dikirim ke pihak lain. Aplikasi menghubungi web app milikmu sendiri di Google.
+
+### Langkah menghubungkan (sekali, sekitar 5 menit)
+
+**1. Siapkan sheet.** Buat Google Sheet baru (atau pakai yang sudah ada). Baris 1 berisi judul kolom:
+
+| Waktu | Keterangan | Nominal | Jenis | Kategori |
+|---|---|---|---|---|
+
+Kolom **ID** tidak perlu dibuat, nanti ditambahkan otomatis. Kalau kamu hanya ingin Google Calendar, cukup isi baris judul ini; sheet boleh tanpa transaksi.
+
+**2. Tempel skrip.** Di sheet: **Extensions → Apps Script**. Hapus isi `Code.gs`, tempel seluruh isi [`build-res/gsheet-apps-script.gs`](build-res/gsheet-apps-script.gs) (atau di aplikasi: **Pengaturan → Google → Salin kode Apps Script**), lalu **Save**.
+
+**3. Deploy sebagai web app.** Masih di Apps Script: **Deploy → New deployment →** ikon roda **→ Web app**.
+
+- *Execute as*: **Me**
+- *Who has access*: **Anyone** (bukan "Anyone with Google account")
+
+Klik **Deploy**, lalu izinkan akses. Google akan menampilkan *"Google hasn't verified this app"* karena skrip itu buatanmu sendiri: pilih **Advanced → Go to … (unsafe) → Allow**. Izin yang diminta: membaca sheet ini dan membaca/menulis Google Calendar-mu. Salin **Web app URL** (berakhiran `/exec`).
+
+**4. Buat kode koneksi.** Kembali ke tab sheet dan muat ulang halamannya. Muncul menu **D'Super App** di sebelah menu Help/Bantuan. Klik **D'Super App → Hubungkan ke aplikasi**, tempel Web app URL, lalu **Buat kode koneksi**. Muncul satu kode `dsa-gs:…` dan QR-nya. Kode ini berisi kunci rahasia, jadi jangan dibagikan.
+
+**5. Hubungkan aplikasi.** Di D'Super App: **Pengaturan → Google**.
+
+- Tempel kode di **Kode koneksi**. Di HP bisa **Scan QR** dari dialog di langkah 4.
+- Atur **Impor mulai tanggal**. Baris sebelum tanggal ini tidak diimpor; pakai ini untuk melewati data uji coba.
+- Klik **Tes**, periksa pratinjaunya, lalu **Simpan**.
+
+**6. Pilih kalender.** Di halaman yang sama, bagian **Google Calendar**: **Pilih kalender** → nyalakan kalender yang ingin tampil → **Simpan pilihan**. Tiap kalender Google menjadi satu kalender di aplikasi (bertanda **G** di panel Kalender). Kalender hari libur tidak perlu dinyalakan; aplikasi sudah punya libur nasional.
+
+Selesai. Laptop dan HP yang sudah disinkronkan ikut mendapat koneksi ini lewat sinkron HP; tidak perlu menempel kode lagi di HP.
+
+**Kapan data berpindah:**
+
+| | Otomatis | Manual |
+|---|---|---|
+| Sheets → Keuangan | saat aplikasi dibuka dan tiap 5 menit | tombol **Sinkron Sheets** di halaman Keuangan |
+| Calendar ⇄ Kalender | saat dibuka, tiap 3 menit, dan beberapa detik setelah kamu mengubah acara | tombol **Sinkron Google** di panel kanan bawah Kalender |
+
+Keduanya juga ada di Ctrl+K (*Sinkron Google Sheets*, *Sinkron Google Calendar*).
+
+### Impor dari Google Sheets
+
+**Format baris** (urutan kolom bebas, nama kolom dikenali dalam Indonesia atau Inggris):
 
 | Waktu | Keterangan | Nominal | Jenis | Kategori | ID |
 |---|---|---|---|---|---|
 | 2026-11-25 20:45:12 | Jajan | 10000 | keluar | Makanan | (diisi Apps Script) |
 
-- Wajib: Waktu, Keterangan, Nominal. Nominal boleh `10000`, `10rb`, `10k`, `1,5jt`, atau `Rp10.000`.
-- Jenis kosong dianggap pengeluaran. Kategori dicocokkan dengan nama kategori di aplikasi; bila kosong atau tidak cocok, ditebak dari keterangan.
-- Kolom ID diisi otomatis oleh Apps Script dan tidak boleh diubah.
+- Wajib: Waktu, Keterangan, Nominal. Waktu boleh `2026-11-25`, `2026-11-25 20:45`, atau `25/11/2026`. Nominal boleh `10000`, `10rb`, `10k`, `1,5jt`, atau `Rp10.000`.
+- Jenis `masuk` atau `keluar`; kosong dianggap pengeluaran.
+- Kategori dicocokkan dengan nama kategori di aplikasi (nama yang mirip juga, misalnya "Makanan" ke "Makan"). Bila kosong atau tidak cocok, kategori ditebak dari keterangan.
+- Kolom ID diisi otomatis oleh Apps Script. Jangan diubah atau dihapus.
+- Aplikasi hanya membaca tab pertama. Tab tambahan (misalnya arsip tahun lalu) boleh ditaruh di sebelah kanannya.
 
-**Hubungkan sheet milikmu (sekali):** setiap pengguna memakai Google Sheet miliknya sendiri.
+**Aturan impor:**
 
-1. Siapkan sheet: tombol **Buat sheet dari template** di aplikasi (lalu *Make a copy*), atau sheet sendiri: **Extensions → Apps Script**, tempel kode dari [`build-res/gsheet-apps-script.gs`](build-res/gsheet-apps-script.gs) (tombol **Salin kode Apps Script**), Simpan, muat ulang sheet.
-2. Di Apps Script: **Deploy → New deployment → Web app**. Execute as: *Me*. Who has access: *Anyone*. Izinkan akses (Google menampilkan "Google hasn't verified this app" karena skripnya milikmu sendiri: *Advanced → Go to …*). Salin Web app URL.
-3. Di sheet: menu **D'Super App → Hubungkan ke aplikasi**. Tempel Web app URL, klik **Buat kode koneksi**. Muncul satu kode `dsa-gs:…` dan QR-nya.
-4. Di aplikasi: **Pengaturan → Google Sheets**. Tempel kode koneksi (di HP bisa **Scan QR**), periksa hasil **Tes**, lalu **Simpan**.
+- Baris yang sama tidak pernah masuk dua kali.
+- Transaksi yang kamu ubah di aplikasi tidak ditimpa sheet, dan yang kamu hapus tidak muncul lagi.
+- Koreksi di sheet ikut masuk selama transaksinya belum kamu ubah di aplikasi.
+- Riwayat yang sudah ada di aplikasi tidak digandakan: baris bertanggal sampai hari kamu menekan **Simpan** pertama kali, yang sama persis dengan transaksi di aplikasi (tanggal, keterangan, nominal, jenis), dihubungkan ke transaksi itu, bukan ditambah. Baris setelah hari itu selalu dianggap transaksi baru.
+- Aplikasi tidak pernah mengubah isi sheet. Transaksi hasil impor diberi tanda **Sheets** di tabel Keuangan.
 
-Setelah terhubung, tombol **Sinkron Sheets** di halaman Keuangan (atau Ctrl+K → *Sinkron Google Sheets*) mengambil transaksi baru kapan saja. Impor otomatis tetap berjalan saat aplikasi dibuka dan tiap 5 menit.
-
-**Riwayat yang sudah ada di aplikasi tidak digandakan:** baris sheet bertanggal sampai hari kamu menghubungkan yang sama persis dengan transaksi yang sudah kamu ketik di aplikasi (tanggal, keterangan, nominal, jenis) dihubungkan ke transaksi itu, bukan ditambah. Jadi riwayat bulan berjalan boleh disalin ke sheet. Baris setelah hari itu selalu dianggap transaksi baru.
-
-**Aturan impor:** baris yang sama tidak pernah masuk dua kali; transaksi yang diubah di aplikasi tidak ditimpa sheet; yang dihapus di aplikasi tidak muncul lagi; koreksi di sheet ikut masuk selama transaksinya belum diubah di aplikasi. Aplikasi hanya membaca, tidak pernah mengubah sheet. Transaksi hasil impor diberi tanda **Sheets** di tabel Keuangan. URL dan kunci ikut tersinkron ke HP.
-
-**Keamanan:** "Who has access: Anyone" hanya berarti URL boleh dipanggil. Tanpa kunci yang benar Apps Script menjawab `{"error":"forbidden"}`, jadi isi sheet tidak terbuka untuk umum. Kunci bisa diganti lewat menu **D'Super App → Buat kunci baru** di sheet. Kode koneksi berisi kunci itu, jadi jangan dibagikan. Perlu diingat, isi chat dengan asisten AI disimpan oleh penyedia asisten itu; jangan kirim nomor rekening atau kartu lewat chat.
-
-## Sinkron Google Calendar
-
-Skrip Apps Script yang sama dengan impor Google Sheets juga membaca dan menulis Google Calendar milikmu. Jadi kalender ikut aktif setelah sheet terhubung; tidak ada kode koneksi kedua.
-
-1. Pastikan skrip di sheet adalah versi terbaru dari [`build-res/gsheet-apps-script.gs`](build-res/gsheet-apps-script.gs) (tombol **Salin kode Apps Script**). Pengguna versi 1.1: tempel ulang, Simpan, lalu **Deploy → Manage deployments → ikon pensil → Version: New version → Deploy** dan izinkan akses Kalender. URL dan kunci tidak berubah.
-2. Di aplikasi: **Pengaturan → Google → Pilih kalender**. Nyalakan kalender yang ingin tampil, lalu **Simpan pilihan**. Tiap kalender Google menjadi satu kalender di aplikasi (bertanda **G**).
-3. Selanjutnya sinkron berjalan sendiri: saat aplikasi dibuka, tiap 3 menit, dan beberapa detik setelah kamu mengubah acara. Tombol **Sinkron Google** di panel kanan bawah Kalender (atau Ctrl+K) untuk menyinkronkan sekarang.
-
-**Aturan sinkron:**
+### Sinkron Google Calendar
 
 - Acara baru, diubah, atau dihapus di salah satu sisi ikut berubah di sisi lain. Bila acara yang sama diubah di dua tempat, perubahan di aplikasi yang dipakai.
 - Acara berulang yang dibuat di Google tampil per kejadian dan hanya bisa diubah di Google (Apps Script tidak bisa membaca aturan pengulangannya). Acara berulang yang dibuat di aplikasi dibuat sebagai seri di Google.
-- Kalender milik orang lain atau langganan (misalnya hari libur) hanya bisa dibaca.
+- Kalender milik orang lain atau langganan hanya bisa dibaca.
 - Rentang yang disinkronkan: 120 hari ke belakang sampai 400 hari ke depan. Acara yang lebih lama tetap ada di aplikasi.
 - Pengingat aplikasi untuk acara dari Google mati secara bawaan, karena Google sudah mengingatkan. Bisa dinyalakan per acara.
-- Memindahkan acara ke kalender aplikasi biasa menghapusnya dari Google; mematikan kalender di Pengaturan hanya menghapus salinannya di aplikasi.
+- Memindahkan acara ke kalender aplikasi biasa menghapusnya dari Google. Mematikan kalender di Pengaturan hanya menghapus salinannya di aplikasi; di Google tetap ada.
 - HP yang terhubung ke laptop tidak menghubungi Google sendiri: laptop yang menyinkronkan, HP menerima acaranya lewat sinkron HP. HP tanpa laptop menyinkronkan sendiri.
+
+### Memperbarui skrip
+
+Kalau versi aplikasi baru membawa skrip baru (misalnya dari 1.1 ke 1.2 untuk Google Calendar): tempel ulang isi `Code.gs`, **Save**, lalu **Deploy → Manage deployments →** pilih deployment yang dipakai aplikasi **→** ikon pensil **→ Version: New version → Deploy**. Bila diminta, izinkan akses baru. URL dan kunci tidak berubah, jadi aplikasi tidak perlu dihubungkan ulang.
+
+Jangan memakai **New deployment** untuk pembaruan: itu membuat URL baru yang belum dikenal aplikasi.
+
+### Masalah umum
+
+| Pesan di aplikasi | Penyebab dan cara memperbaiki |
+|---|---|
+| Google tidak mengirim data | *Who has access* bukan **Anyone**, atau URL bukan yang berakhiran `/exec`. Ubah lewat **Manage deployments**. |
+| Kunci salah | Kunci di aplikasi tidak sama dengan kunci di skrip (misalnya setelah **Buat kunci baru**). Buat kode koneksi lagi dari menu sheet dan tempel ulang. |
+| Kolom wajib tidak ditemukan | Baris 1 tab pertama belum berisi Waktu, Keterangan, dan Nominal. |
+| Skrip di sheet masih versi lama | Fitur kalender butuh skrip versi 1.2. Lihat **Memperbarui skrip**. |
+| Google belum mengizinkan akses Kalender | Buat versi deploy baru, atau jalankan fungsi apa saja di editor Apps Script, lalu izinkan akses. |
+| Tidak bisa menghubungi Google | Laptop sedang offline. Sinkron dicoba lagi otomatis. |
+| Menu **D'Super App** tidak muncul di sheet | Muat ulang halaman sheet setelah skrip disimpan. |
+
+### Keamanan
+
+- Sheet tetap privat. *Who has access: Anyone* hanya berarti URL web app boleh dipanggil; tanpa kunci yang benar, skrip menjawab `{"error":"forbidden"}` dan tidak membaca apa pun.
+- Kunci tersimpan di Script Properties milikmu dan di database aplikasi yang terenkripsi. Kunci tidak ada di kode sumber atau repo ini.
+- Kode koneksi berisi URL dan kunci, yang memberi akses baca sheet dan baca-tulis Google Calendar-mu. Simpan seperti kata sandi. Bocor? Menu **D'Super App → Buat kunci baru** langsung mematikan kunci lama.
+- Isi chat dengan asisten AI disimpan oleh penyedia asisten itu. Jangan kirim nomor rekening atau kartu lewat chat.
 
 ## Pengembangan
 
