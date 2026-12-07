@@ -1333,5 +1333,11 @@ export default {
   "Centang kotak per hari. Angka di kanan adalah streak hari berturut-turut. Panah di atas tabel membuka minggu-minggu sebelumnya.": "Check a box per day. The number on the right is the streak of consecutive days. The arrows above the table open earlier weeks.",
   "Riwayat kebiasaan": "Habit history",
   "Tombol \"Riwayat\" di kartu Kebiasaan: satu kotak per hari untuk setahun penuh, jumlah hari, persentase, streak, dan streak terpanjang. Klik kotak untuk mencentang hari yang terlewat.": "The \"History\" button on the Habits card: one square per day for a whole year, the number of days, the percentage, the streak and the longest streak. Click a square to check off a missed day.",
-  "Pilih 7 hari, 30 hari, 12 minggu, atau 12 bulan, lalu panah untuk melihat periode sebelumnya: waktu fokus, sesi, tugas selesai, dan rata-rata per hari.": "Pick 7 days, 30 days, 12 weeks or 12 months, then the arrows for earlier periods: focus time, sessions, tasks done and the daily average."
+  "Pilih 7 hari, 30 hari, 12 minggu, atau 12 bulan, lalu panah untuk melihat periode sebelumnya: waktu fokus, sesi, tugas selesai, dan rata-rata per hari.": "Pick 7 days, 30 days, 12 weeks or 12 months, then the arrows for earlier periods: focus time, sessions, tasks done and the daily average.",
+  "Tampilkan nominal": "Show amounts",
+  "Sembunyikan nominal": "Hide amounts",
+  "Sembunyikan nominal keuangan": "Hide money amounts",
+  "Saat aplikasi dibuka dan setiap kali terkunci, angka di Keuangan, Total Wealth, dan Beranda tampil sebagai Rp ••••••. Tombol mata menampilkannya.": "When the app opens and every time it locks, amounts in Finance, Total Wealth and Home show as Rp ••••••. The eye button reveals them.",
+  "Tampilkan nominal keuangan": "Show money amounts",
+  "Saat aplikasi dibuka dan setiap kali terkunci, angka uang tampil Rp ••••••. Tombol mata di samping tahun (dan di kartu Keuangan di Beranda) menampilkan atau menyembunyikannya. Klik sel nominal untuk melihat atau mengubah satu angka saja. Bisa dimatikan di Pengaturan → Keamanan.": "When the app opens and every time it locks, money amounts show as Rp \u2022\u2022\u2022\u2022\u2022\u2022. The eye button next to the year (and on the Finance card on Home) shows or hides them. Click an amount cell to see or change just that number. Can be turned off in Settings \u2192 Security."
 };

@@ -27,7 +27,7 @@ export const COMMANDS = [
       { key: 'description', type: 'text', optional: true, ask: () => T('Keterangannya? (boleh dilewati)'), placeholder: () => T('mis. Makan siang') },
       { key: 'date', type: 'choice', ask: () => T('Tanggal transaksinya?'), options: pastDateChoices }
     ],
-    summary: (c, L) => [[T('Jenis'), c.kind === 'in' ? T('Pemasukan') : T('Pengeluaran')], [T('Kategori'), L.category_id], [T('Nominal'), rupiah(c.amount)], [T('Keterangan'), c.description || '—'], [T('Tanggal'), dateLabel(c.date)]],
+    summary: (c, L) => [[T('Jenis'), c.kind === 'in' ? T('Pemasukan') : T('Pengeluaran')], [T('Kategori'), L.category_id], [T('Nominal'), rupiah(c.amount, { reveal: true })], [T('Keterangan'), c.description || '—'], [T('Tanggal'), dateLabel(c.date)]],
     run: async (c) => {
       await DB.save('fin_tx', { date: c.date, kind: c.kind, category_id: c.category_id, amount: c.amount, description: c.description || '' });
       return { text: c.kind === 'in' ? T('Pemasukan dicatat.') : T('Pengeluaran dicatat.'), nav: ['fin', { year: +c.date.slice(0, 4), month: +c.date.slice(5, 7), tab: 'month' }] };
@@ -102,7 +102,7 @@ export const COMMANDS = [
       { key: 'value', type: 'number', signed: true, ask: () => T('Saldonya sekarang berapa? (utang tulis negatif)'), placeholder: () => T('mis. 1.250.000') },
       { key: 'date', type: 'choice', ask: () => T('Per tanggal?'), options: pastDateChoices }
     ],
-    summary: (c, L) => [[T('Akun'), L.acc], [T('Saldo'), rupiah(c.value)], [T('Tanggal'), dateLabel(c.date)]],
+    summary: (c, L) => [[T('Akun'), L.acc], [T('Saldo'), rupiah(c.value, { reveal: true })], [T('Tanggal'), dateLabel(c.date)]],
     run: async (c) => {
       const acc = JSON.parse(c.acc);
       await api('wealth:import', [{ date: c.date, name: acc.name, category: acc.category, value: c.value }]);

@@ -1,6 +1,16 @@
 import { t as T, lang } from '../../shared/i18n.js';
 
-export const rupiah = (n, { sign = false, short = false } = {}) => {
+// Privacy: money amounts are shown as "Rp ••••••" until the eye button reveals them (ATM style), so someone
+// glancing at the screen does not see balances. Hidden again when the app starts or locks (Settings → Keamanan).
+let moneyHidden = true;
+const moneySubs = new Set();
+export const MASK = '••••••';
+export const isMoneyHidden = () => moneyHidden;
+export function setMoneyHidden(v) { moneyHidden = !!v; moneySubs.forEach((f) => f(moneyHidden)); }
+export function onMoneyHidden(f) { moneySubs.add(f); return () => moneySubs.delete(f); }
+
+export const rupiah = (n, { sign = false, short = false, reveal = false } = {}) => {
+  if (moneyHidden && !reveal) return `Rp ${short ? '•••' : MASK}`;
   const v = Number(n) || 0;
   const abs = Math.abs(v);
   let s;

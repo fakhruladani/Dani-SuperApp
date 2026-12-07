@@ -290,7 +290,7 @@ export function search(q) {
   for (const r of all(`SELECT id, title, due_date FROM tasks WHERE title LIKE ? OR notes LIKE ? ORDER BY done, due_date LIMIT 8`, [like, like]))
     res.push({ type: 'task', id: r.id, title: r.title, sub: r.due_date || T('Tanpa tenggat') });
   for (const r of all(`SELECT id, description, date, amount, kind FROM fin_tx WHERE description LIKE ? OR note LIKE ? ORDER BY date DESC LIMIT 8`, [like, like]))
-    res.push({ type: 'tx', id: r.id, title: r.description, sub: `${r.date} · ${r.kind === 'in' ? '+' : '−'}Rp ${Number(r.amount).toLocaleString('id-ID')}`, date: r.date });
+    res.push({ type: 'tx', id: r.id, title: r.description, sub: `${r.date} · ${r.kind === 'in' ? '+' : '−'}Rp ${Number(r.amount).toLocaleString('id-ID')}`, masked: `${r.date} · Rp ••••••`, date: r.date });
   return res;
 }
 

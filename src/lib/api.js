@@ -1,3 +1,4 @@
+import { isMoneyHidden, onMoneyHidden } from './format.js';
 import { useEffect, useRef, useState, useCallback, createContext, useContext } from 'react';
 
 // window.dsa: the Electron preload on desktop, src/android/bridge.js in the Android app
@@ -32,6 +33,13 @@ export function useMedia(query) {
     return () => q.removeEventListener('change', f);
   }, [query]);
   return m;
+}
+
+/** Re-render when money amounts are hidden or revealed (see setMoneyHidden in format.js). */
+export function useMoneyHidden() {
+  const [h, setH] = useState(isMoneyHidden());
+  useEffect(() => onMoneyHidden(setH), []);
+  return h;
 }
 
 export const DB = {

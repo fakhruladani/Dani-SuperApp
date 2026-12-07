@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
+import MoneyEye from '../components/MoneyEye.jsx';
 import { Sparkline, WeatherIcon, Spinner } from '../components/ui.jsx';
 import { api, DB, on, useApp, useNow, useQuery } from '../lib/api.js';
 import { rupiah, num, pct, timeAgo, greeting } from '../lib/format.js';
@@ -219,7 +220,7 @@ export default function Home() {
         </section>
 
         <section className="card pad col" style={{ gap: 12 }}>
-          <div className="row"><h2 className="h2 grow">{T("Keuangan bulan ini")}</h2><button className="btn sm" onClick={() => app.nav('fin')}>{T("Detail")}</button></div>
+          <div className="row"><h2 className="h2 grow">{T("Keuangan bulan ini")}</h2><MoneyEye className="icb sm" size="sm" /><button className="btn sm" onClick={() => app.nav('fin')}>{T("Detail")}</button></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
             <div className="col" style={{ gap: 2 }}><span className="lbl">{T("Pemasukan")}</span><span className="num up" style={{ fontSize: 19, fontWeight: 800 }}>{rupiah(fin.data?.month?.in)}</span></div>
             <div className="col" style={{ gap: 2 }}><span className="lbl">{T("Pengeluaran")}</span><span className="num dn" style={{ fontSize: 19, fontWeight: 800 }}>{rupiah(fin.data?.month?.out)}</span></div>

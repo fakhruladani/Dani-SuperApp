@@ -118,7 +118,7 @@ export default function QuickBot() {
     if (step.type === 'number') {
       const n = (step.signed && /^\s*[-−]/.test(t) ? -1 : 1) * parseAmount(t);
       if (!/\d/.test(t) || (!n && !step.signed)) { push(bot(T('Masukkan angka, mis. 35000.'), { muted: true })); return; }
-      answer(n, rupiah(n));
+      answer(n, rupiah(n, { reveal: true })); // the user just typed it: no point masking
       return;
     }
     if (!t && !step.optional) return;

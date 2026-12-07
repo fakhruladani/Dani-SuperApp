@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { setMoneyHidden } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
 import { Switch, Seg, Field, Modal, Spinner } from '../components/ui.jsx';
 import { api, on, useApp, useQuery } from '../lib/api.js';
@@ -114,6 +115,9 @@ function Security() {
         "PIN aktif. Aplikasi terkunci saat dibuka, saat Windows dikunci, dan setelah tidak aktif."
       ) : T("Belum ada PIN.")}>
         {app.pinSet ? <><button className="btn" onClick={() => setModal('set')}>{T("Ganti PIN")}</button><button className="btn danger" onClick={() => setModal('remove')}>{T("Hapus PIN")}</button></> : <button className="btn pri" onClick={() => setModal('set')}><Icon name="lock" size="sm" />{T("Pasang PIN")}</button>}
+      </Row>
+      <Row title={T("Sembunyikan nominal keuangan")} desc={T("Saat aplikasi dibuka dan setiap kali terkunci, angka di Keuangan, Total Wealth, dan Beranda tampil sebagai Rp ••••••. Tombol mata menampilkannya.")}>
+        <Switch on={app.settings.hideMoney !== false} onChange={(v) => { app.setSetting('hideMoney', v); setMoneyHidden(v); }} label={T("Sembunyikan nominal keuangan")} />
       </Row>
       {app.pinSet && (
         <Row title={T("Kunci otomatis setelah tidak aktif")}>

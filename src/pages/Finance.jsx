@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Line, ComposedChart, Legend, PieChart, Pie, Cell, ReferenceLine } from 'recharts';
 import Icon from '../components/Icon.jsx';
 import { Modal, Seg, Field } from '../components/ui.jsx';
-import { api, DB, useApp, useQuery, themeColors } from '../lib/api.js';
-import { rupiah, parseAmount, formatAmountInput } from '../lib/format.js';
+import { api, DB, useApp, useQuery, themeColors, useMoneyHidden } from '../lib/api.js';
+import { rupiah, parseAmount, formatAmountInput, MASK } from '../lib/format.js';
+import MoneyEye from '../components/MoneyEye.jsx';
 import { MONTH_ID, MONTH_SHORT, pad, toLocalDate } from '../../shared/recur.js';
 import { T } from '../lib/i18n.js';
 import { guessCategory } from '../../shared/categorize.js';
@@ -13,10 +14,12 @@ import { openMenu, textItems } from '../components/ContextMenu.jsx';
 import { copyText } from '../lib/menus.js';
 
 
-function AmountInput({ value, onChange, className = 'field', ...rest }) {
+function AmountInput({ value, onChange, className = 'field', onFocus, ...rest }) {
   const [txt, setTxt] = useState(value ? Number(value).toLocaleString('id-ID') : '');
+  const [focused, setFocused] = useState(false);
+  const hidden = useMoneyHidden(); // masked until focused, so a glance at the table shows no amounts
   useEffect(() => { setTxt(value ? Number(value).toLocaleString('id-ID') : ''); }, [value]);
-  return <input inputMode="numeric" className={className} value={txt} onChange={(e) => { const f = formatAmountInput(e.target.value); setTxt(f); onChange?.(parseAmount(f), false); }} onBlur={() => onChange?.(parseAmount(txt), true)} {...rest} />;
+  return <input inputMode="numeric" className={className} value={hidden && !focused && txt ? MASK : txt} onFocus={(e) => { setFocused(true); onFocus?.(e); }} onChange={(e) => { const f = formatAmountInput(e.target.value); setTxt(f); onChange?.(parseAmount(f), false); }} onBlur={() => { setFocused(false); onChange?.(parseAmount(txt), true); }} {...rest} />;
 }
 
 export function TxModal({ initial, cats, onClose }) {
@@ -449,6 +452,7 @@ export default function Finance() {
           </select>
           <button className="icb" aria-label={T("Tahun berikutnya")} onClick={() => setYear(year + 1)}><Icon name="right" /></button>
         </div>}
+        <MoneyEye className="icb" />
         <Seg tour="fin-tabs" label={T("Tampilan keuangan")} value={tab} onChange={setTab} options={[{ value: 'month', label: T("Bulanan") }, { value: 'recap', label: T("Rekap tahunan") }, { value: 'cats', label: T("Kategori & anggaran") }, { value: 'wealth', label: T("Total Wealth") }]} />
         <span className="grow" />
         {tab !== 'wealth' && <button className="btn" onClick={syncSheet} disabled={gsBusy} title={gsOn ? T("Ambil transaksi baru dari Google Sheets") : T("Hubungkan Google Sheets")}><Icon name="refresh" size="sm" className={gsBusy ? 'spin' : ''} />{gsOn ? T("Sinkron Sheets") : T("Hubungkan Sheets")}</button>}

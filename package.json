@@ -1,6 +1,6 @@
 {
   "name": "dani-superapp",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "D'Super App: personal workspace (calendar, notes, finance, market, tasks) for Windows",
   "main": "electron/main.js",
   "scripts": {

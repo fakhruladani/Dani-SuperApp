@@ -3,7 +3,8 @@ import Icon from './components/Icon.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import LockScreen from './components/LockScreen.jsx';
 import { Modal } from './components/ui.jsx';
-import { api, on, AppCtx, useNow, DB, useQuery, useMobile, useMedia, isAndroid } from './lib/api.js';
+import { api, on, AppCtx, useNow, DB, useQuery, useMobile, useMedia, isAndroid, useMoneyHidden } from './lib/api.js';
+import { setMoneyHidden } from './lib/format.js';
 import { useFocusTimer, useFocusLeft, mmss } from './lib/focus.js';
 import { fmtDateLong, pad, toLocalDate, expandAll } from '../shared/recur.js';
 import Home from './pages/Home.jsx';
@@ -45,6 +46,7 @@ export default function App() {
   const [confirmState, setConfirmState] = useState(null);
   const [pinSet, setPinSet] = useState(false);
   const [locked, setLocked] = useState(false);
+  const moneyHidden = useMoneyHidden(); // re-render every page when amounts are hidden or shown
   const [tour, setTour] = useState(null); // index of the guided-tour step, or null
   const now = useNow(60000); // minute resolution: the seconds clock lives in <Clock/> only
   const focus = useFocusTimer(settings);
@@ -56,6 +58,10 @@ export default function App() {
   useEffect(() => { document.documentElement.classList.toggle('mobile', mobile); }, [mobile]);
 
   const loadSettings = useCallback(() => api('settings:all').then(setSettings), []);
+  // amounts start hidden (ATM style) unless turned off in Settings → Keamanan; hidden again whenever the app locks
+  const moneyInit = useRef(false);
+  useEffect(() => { if (settings && !moneyInit.current) { moneyInit.current = true; if (settings.hideMoney === false) setMoneyHidden(false); } }, [settings]);
+  useEffect(() => { if (locked && settings?.hideMoney !== false) setMoneyHidden(true); }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     loadSettings();
     api('theme:get').then((t) => setDark(t.dark));
@@ -136,7 +142,7 @@ export default function App() {
   }, [today], ['events', 'tasks']);
 
   const sidebarW = usePanelWidth('sidebar', 236, 190, 340, { settings, setSetting });
-  const ctx = useMemo(() => ({ settings, setSetting, dark, toggleTheme, nav, page, params, toast: pushToast, confirm, focus, pinSet, lock: () => setLocked(true), reloadSettings: loadSettings, startTour: (i = 0) => setTour(i), mobile, android }), [settings, setSetting, dark, toggleTheme, nav, page, params, pushToast, confirm, focus, pinSet, loadSettings, mobile, android]);
+  const ctx = useMemo(() => ({ settings, setSetting, dark, toggleTheme, nav, page, params, toast: pushToast, confirm, focus, pinSet, lock: () => setLocked(true), reloadSettings: loadSettings, startTour: (i = 0) => setTour(i), mobile, android, moneyHidden }), [settings, setSetting, dark, toggleTheme, nav, page, params, pushToast, confirm, focus, pinSet, loadSettings, mobile, android, moneyHidden]);
 
   // Android back button (src/android/bridge.js): a page may handle it first (e.g. note -> list), then back to Beranda
   useEffect(() => {

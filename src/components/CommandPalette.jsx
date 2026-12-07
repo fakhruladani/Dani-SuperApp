@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon.jsx';
 import { api, useApp } from '../lib/api.js';
+import { setMoneyHidden } from '../lib/format.js';
 import { T } from '../lib/i18n.js';
 
 const TYPE = { note: ['note', T('Catatan')], event: ['cal', T('Acara')], task: ['check', T('Tugas')], tx: ['wallet', T('Transaksi')] };
@@ -28,6 +29,7 @@ export default function CommandPalette({ onClose }) {
     { title: T("Mulai tur aplikasi"), icon: 'play', desktop: true, run: () => app.startTour(0) },
     { title: app.android ? T("Sinkron dengan laptop") : T("Sinkron dengan HP"), icon: 'refresh', run: () => app.nav('settings', { tab: 'sync' }) },
     { title: T("Sinkron Google Sheets"), icon: 'table', run: () => (app.settings.gsheet?.url ? api('gsheet:import') : app.nav('settings', { tab: 'gsheet' })) },
+    { title: app.moneyHidden ? T("Tampilkan nominal keuangan") : T("Sembunyikan nominal keuangan"), icon: app.moneyHidden ? 'eye' : 'eyeoff', run: () => setMoneyHidden(!app.moneyHidden) },
     { title: T("Sinkron Google Calendar"), icon: 'cal', run: () => ((app.settings.gcal?.cals || []).length ? api('gcal:sync') : app.nav('settings', { tab: 'gsheet' })) },
     { title: app.dark ? T('Ganti ke mode terang') : T('Ganti ke mode gelap'), icon: app.dark ? 'sun' : 'moon', run: () => app.toggleTheme() },
     { title: T("Mulai sesi fokus"), icon: 'play', run: () => { app.focus.start(); app.nav('focus'); } },
@@ -45,7 +47,7 @@ export default function CommandPalette({ onClose }) {
 
   const cmds = commands.filter((c) => !q || c.title.toLowerCase().includes(q.toLowerCase()));
   const items = [
-    ...res.map((r) => ({ title: r.title, sub: `${TYPE[r.type][1]} · ${r.sub || ''}`, icon: TYPE[r.type][0], run: () => open(r) })),
+    ...res.map((r) => ({ title: r.title, sub: `${TYPE[r.type][1]} · ${(app.moneyHidden && r.masked) || r.sub || ''}`, icon: TYPE[r.type][0], run: () => open(r) })),
     ...cmds.map((c) => ({ ...c, sub: T("Perintah") }))
   ];
 

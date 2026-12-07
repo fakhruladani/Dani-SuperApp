@@ -4,8 +4,8 @@ import Icon from './Icon.jsx';
 import { Modal, Seg, Field } from './ui.jsx';
 import Resizer, { usePanelWidth } from './Resizer.jsx';
 import { openMenu } from './ContextMenu.jsx';
-import { api, DB, useApp, useQuery, themeColors } from '../lib/api.js';
-import { rupiah, parseAmount } from '../lib/format.js';
+import { api, DB, useApp, useQuery, themeColors, useMoneyHidden } from '../lib/api.js';
+import { rupiah, parseAmount, MASK, isMoneyHidden } from '../lib/format.js';
 import { wealthMatrix, parseWealthTable, assetKey } from '../../shared/wealth.js';
 import { toLocalDate, parseLocal, fmtDateLong, MONTH_SHORT, addDays } from '../../shared/recur.js';
 import { T } from '../lib/i18n.js';
@@ -25,6 +25,9 @@ const errText = (e) => String(e?.message || e).replace(/^Error invoking remote m
 function Cell({ cell, onCommit, id }) {
   const own = cell.row ? Number(cell.row.value) : null;
   const [txt, setTxt] = useState(fmtNum(own));
+  const [focused, setFocused] = useState(false);
+  const hidden = useMoneyHidden();
+  const mask = hidden && !focused;
   useEffect(() => { setTxt(fmtNum(own)); }, [own]);
   const commit = () => {
     const v = parseCell(txt);
@@ -32,11 +35,12 @@ function Cell({ cell, onCommit, id }) {
     onCommit(v);
   };
   return (
-    <input id={id} inputMode="numeric" className={`cell num ws-cell ${cell.carried ? 'carried' : ''}`} value={txt}
-      placeholder={cell.carried ? fmtNum(cell.value) : ''}
+    <input id={id} inputMode="numeric" className={`cell num ws-cell ${cell.carried ? 'carried' : ''}`} value={mask && txt ? MASK : txt}
+      placeholder={cell.carried ? (mask ? MASK : fmtNum(cell.value)) : ''}
+      onFocus={() => setFocused(true)}
       title={cell.carried ? T('Sama dengan tanggal sebelumnya. Ketik untuk mengisi nilai baru.') : undefined}
       onChange={(e) => { const neg = /^\s*[-−]/.test(e.target.value); const n = parseAmount(e.target.value); setTxt(e.target.value.trim() === '' ? '' : n ? (neg ? '-' : '') + n.toLocaleString('id-ID') : neg ? '-' : '0'); }}
-      onBlur={commit}
+      onBlur={() => { setFocused(false); commit(); }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); moveFocus(e.currentTarget, e.shiftKey ? -1 : 1, 'row'); }
         if (e.key === 'Escape') { setTxt(fmtNum(own)); e.currentTarget.blur(); }
@@ -166,7 +170,7 @@ function TrendChart({ m, C }) {
         <div style={{ fontWeight: 700 }}>{fmtDateLong(parseLocal(d.date))}</div>
         <div className="num" style={{ fontSize: 16, fontWeight: 800 }}>{rupiah(d.total)}</div>
         {d.delta != null && <div className={`num ${d.delta >= 0 ? 'up' : 'dn'}`} style={{ fontWeight: 700 }}>{rupiah(d.delta, { sign: true })}{pctText(d.pct)}</div>}
-        {mode === 'stack' && m.columns.filter((c) => d[c.key]).map((c) => <div key={c.key} className="row mut" style={{ gap: 12, fontSize: 12 }}><span className="grow">{c.name}</span><span className="num">{fmtNum(d[c.key])}</span></div>)}
+        {mode === 'stack' && m.columns.filter((c) => d[c.key]).map((c) => <div key={c.key} className="row mut" style={{ gap: 12, fontSize: 12 }}><span className="grow">{c.name}</span><span className="num">{isMoneyHidden() ? MASK : fmtNum(d[c.key])}</span></div>)}
       </div>
     );
   };

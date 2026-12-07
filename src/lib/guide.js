@@ -69,6 +69,7 @@ const GUIDE_ID = [
     id: 'keuangan', icon: 'wallet', title: 'Keuangan', where: 'Menu Keuangan (Ctrl+4)',
     intro: 'Buku kas bergaya spreadsheet per bulan, dengan pilihan tahun di kiri atas.',
     items: [
+      ['Sembunyikan nominal', 'Saat aplikasi dibuka dan setiap kali terkunci, angka uang tampil Rp ••••••. Tombol mata di samping tahun (dan di kartu Keuangan di Beranda) menampilkan atau menyembunyikannya. Klik sel nominal untuk melihat atau mengubah satu angka saja. Bisa dimatikan di Pengaturan → Keamanan.'],
       ['Isi transaksi', 'Ketik langsung di baris biru paling bawah tabel, lalu Enter. Atau tombol "Transaksi".'],
       ['Google Sheets', 'Catat lewat sheet (misalnya oleh asisten chat) lalu tombol "Sinkron Sheets" di kanan atas mengambil transaksi baru. Hubungkan sheet-mu sendiri di Pengaturan → Google Sheets dengan satu kode koneksi; impor otomatis juga berjalan tiap 5 menit.'],
       ['Edit di sel', 'Klik sel tanggal, keterangan, kategori, atau nominal untuk mengubahnya. Ikon tempat sampah menghapus baris.'],
