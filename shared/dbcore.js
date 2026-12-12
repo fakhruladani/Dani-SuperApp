@@ -20,6 +20,7 @@ export const SCHEMA = {
   wealth: { id: 'text', date: 'text', category: 'text', name: 'text', value: 'int', note: 'text' },
   habits: { id: 'text', name: 'text', color: 'text', sort: 'int', archived: 'int' },
   habit_logs: { id: 'text', habit_id: 'text', date: 'text' },
+  day_colors: { id: 'text', color: 'text', note: 'text' }, // id = 'YYYY-MM-DD', color = palette key (setting dayPalette)
   focus_sessions: { id: 'text', start: 'text', minutes: 'int', label: 'text', kind: 'text' },
   watchlist: { id: 'text', symbol: 'text', name: 'text', sort: 'int' },
   price_alerts: { id: 'text', symbol: 'text', op: 'text', price: 'real', active: 'int', triggered_at: 'text' },
@@ -396,11 +397,11 @@ export function pruneImages() {
 const LOCAL_TABLES = new Set(['reminder_log', 'clipboard']);
 export const SYNC_TABLES = Object.keys(SCHEMA).filter((t) => !LOCAL_TABLES.has(t));
 // Settings that are the user's data rather than this device's setup (theme, location, PIN, window layout stay per device).
-export const SYNC_SETTINGS = new Set(['gsheet', 'gsheetLinked', 'gcal', 'gcalState', 'wealthCols', 'reminderDefault', 'focusMin', 'shortMin', 'longMin', 'feeds', 'showHolidays', 'showObservances', 'showTasksInCalendar', 'briefTime', 'briefEnabled']);
+export const SYNC_SETTINGS = new Set(['dayPalette', 'gsheet', 'gsheetLinked', 'gcal', 'gcalState', 'wealthCols', 'reminderDefault', 'focusMin', 'shortMin', 'longMin', 'feeds', 'showHolidays', 'showObservances', 'showTasksInCalendar', 'briefTime', 'briefEnabled']);
 // Columns that describe this device's windows, not the data: never synced, and changing only them is not an edit.
 export const LOCAL_COLS = { notes: ['sticky', 'sticky_top', 'sticky_bounds'] };
 // Tables a user actually fills in (used to tell a fresh install from one with data)
-const USER_TABLES = ['events', 'day_notes', 'tasks', 'notes', 'fin_tx', 'fin_budgets', 'wealth', 'habit_logs', 'focus_sessions', 'price_alerts', 'news_saved', 'projects'];
+const USER_TABLES = ['events', 'day_notes', 'tasks', 'notes', 'fin_tx', 'fin_budgets', 'wealth', 'habit_logs', 'day_colors', 'focus_sessions', 'price_alerts', 'news_saved', 'projects'];
 
 const toBytes = (b) => (b instanceof Uint8Array ? b : b instanceof ArrayBuffer ? new Uint8Array(b) : ArrayBuffer.isView(b) ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : new Uint8Array(b || []));
 const syncedSetting = (id) => SYNC_SETTINGS.has(id);

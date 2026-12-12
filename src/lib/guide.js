@@ -104,6 +104,7 @@ const GUIDE_ID = [
       ['Tugas bahasa alami', 'Kata yang dikenali: hari ini, besok, lusa, nama hari, 12/11, jam 9, 14.30, #tag, !tinggi.'],
       ['Edit tugas', 'Klik judul tugas untuk mengatur tenggat, jam, prioritas, pengingat, dan catatan.'],
       ['Kebiasaan', 'Centang kotak per hari. Angka di kanan adalah streak hari berturut-turut. Panah di atas tabel membuka minggu-minggu sebelumnya.'],
+      ['Warna hari (setahun dalam warna)', 'Fokus & Tugas → kartu Warna hari: klik tanggal, pilih warna yang paling menggambarkan hari itu, dan tulis catatan singkat bila perlu. Tombol Setahun menampilkan 12 bulan sekaligus beserta jumlah tiap warna. Atur warna untuk mengganti warna, artinya, atau menambah warna baru.'],
       ['Riwayat kebiasaan', 'Tombol "Riwayat" di kartu Kebiasaan: satu kotak per hari untuk setahun penuh, jumlah hari, persentase, streak, dan streak terpanjang. Klik kotak untuk mencentang hari yang terlewat.'],
       ['Statistik', 'Pilih 7 hari, 30 hari, 12 minggu, atau 12 bulan, lalu panah untuk melihat periode sebelumnya: waktu fokus, sesi, tugas selesai, dan rata-rata per hari.']
     ],

@@ -10,6 +10,7 @@ import { T } from '../lib/i18n.js';
 import { openMenu } from '../components/ContextMenu.jsx';
 import { taskItems } from '../lib/menus.js';
 import TaskModal, { PRIO } from '../components/TaskModal.jsx';
+import DayColors from '../components/DayColors.jsx';
 
 function Pomodoro() {
   const app = useApp();
@@ -275,6 +276,7 @@ export default function Focus() {
       <div className="row wrap" style={{ gap: 16, alignItems: 'flex-start' }}>
         <Habits today={today} />
         <Stats today={today} />
+        <DayColors today={today} />
       </div>
       {modal && <TaskModal task={modal} onClose={() => setModal(null)} />}
     </div>
