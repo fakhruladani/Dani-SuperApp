@@ -4,7 +4,8 @@
 // Screen time only counts while the user is at the computer: being idle for AWAY_SEC or a locked screen /
 // sleep counts as a natural break and starts the 20 minutes again.
 
-export const DEFAULTS = { on: true, interval: 20, duration: 20 };
+// Off until turned on, and off again every time the app starts (the on/off state is not saved).
+export const DEFAULTS = { on: false, interval: 20, duration: 20 };
 export const AWAY_SEC = 300; // idle this long = away from the screen
 const MAX_STEP = 120000; // a longer gap between ticks (sleep, frozen app) = away
 

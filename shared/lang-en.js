@@ -1380,7 +1380,7 @@ export default {
   "Fokus & Tugas → kartu Warna hari: klik tanggal, pilih warna yang paling menggambarkan hari itu, dan tulis catatan singkat bila perlu. Tombol Setahun menampilkan 12 bulan sekaligus beserta jumlah tiap warna. Atur warna untuk mengganti warna, artinya, atau menambah warna baru.": "Focus & Tasks → Day colors card: click a date, pick the color that best describes that day, and add a short note if you like. Whole year shows all 12 months with how often each color was used. Edit colors changes a color, its meaning, or adds a new one.",
   "Istirahat mata 20-20-20": "20-20-20 eye breaks",
   "Pengingat istirahat mata": "Eye break reminders",
-  "Tiap 20 menit menatap layar, lihat benda sejauh sekitar 6 meter (20 kaki) selama 20 detik. Jendela kecil dengan hitung mundur muncul di atas aplikasi lain; meninggalkan laptop 5 menit atau mengunci layar dihitung sebagai istirahat.": "Every 20 minutes of screen time, look at something about 6 meters (20 feet) away for 20 seconds. A small window with a countdown appears over other apps; leaving the laptop for 5 minutes or locking the screen counts as a break.",
+  "Tiap 20 menit menatap layar, lihat benda sejauh sekitar 6 meter (20 kaki) selama 20 detik. Jendela kecil dengan hitung mundur muncul di atas aplikasi lain; meninggalkan laptop 5 menit atau mengunci layar dihitung sebagai istirahat. Mati setiap kali aplikasi dibuka; nyalakan saat dibutuhkan.": "Every 20 minutes of screen time, look at something about 6 meters (20 feet) away for 20 seconds. A small window with a countdown appears over other apps; leaving the laptop for 5 minutes or locking the screen counts as a break. Off every time the app opens; turn it on when you need it.",
   "Istirahat berikutnya": "Next break",
   "selesai": "done",
   "dilewati": "skipped",
@@ -1388,10 +1388,9 @@ export default {
   "Selama": "For",
   "{n} detik": "{n} seconds",
   "Istirahat sekarang": "Take a break now",
-  "Dasar penelitian (Talens-Estarelles dkk., 2023)": "Research basis (Talens-Estarelles et al., 2023)",
   "Selesai, mata sudah istirahat": "Done, your eyes had a rest",
   "Istirahatkan mata": "Rest your eyes",
   "Lihat benda yang jauh, sekitar 6 meter, sampai hitungan selesai. Kedipkan mata beberapa kali.": "Look at something far away, about 6 meters, until the countdown ends. Blink a few times.",
   "Tunda 5 menit": "Snooze 5 min",
-  "Fokus & Tugas → kartu Istirahat mata: tiap 20 menit di depan layar, jendela kecil muncul di atas aplikasi lain dengan hitung mundur 20 detik. Lihat benda sejauh sekitar 6 meter sampai selesai. Hanya waktu di depan laptop yang dihitung; tidak menyentuh laptop 5 menit atau mengunci layar dianggap istirahat. Jarak dan lama jeda bisa diubah, Tunda 5 menit atau Lewati bila sedang sibuk.": "Focus & Tasks → Eye breaks card: after every 20 minutes in front of the screen, a small window appears over other apps with a 20-second countdown. Look at something about 6 meters away until it ends. Only time at the laptop counts; not touching it for 5 minutes or locking the screen counts as a break. Interval and length can be changed; Snooze 5 min or Skip when busy."
+  "Fokus & Tugas → kartu Istirahat mata: tiap 20 menit di depan layar, jendela kecil muncul di atas aplikasi lain dengan hitung mundur 20 detik. Lihat benda sejauh sekitar 6 meter sampai selesai. Hanya waktu di depan laptop yang dihitung; tidak menyentuh laptop 5 menit atau mengunci layar dianggap istirahat. Jarak dan lama jeda bisa diubah, Tunda 5 menit atau Lewati bila sedang sibuk. Pengingat ini mati setiap kali aplikasi dibuka; nyalakan lewat sakelar di kartu saat dibutuhkan.": "Focus & Tasks → Eye breaks card: after every 20 minutes in front of the screen, a small window appears over other apps with a 20-second countdown. Look at something about 6 meters away until it ends. Only time at the laptop counts; not touching it for 5 minutes or locking the screen counts as a break. Interval and length can be changed; Snooze 5 min or Skip when busy. The reminder is off every time the app opens; turn it on with the switch on the card when you need it."
 };

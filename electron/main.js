@@ -469,6 +469,7 @@ h('win:quick', () => toggleQuick());
 h('win:widget', () => toggleWidget());
 h('eye:status', () => eye.status());
 h('eye:now', () => { eye.show(); return true; });
+h('eye:toggle', (on) => eye.setActive(on));
 h('eye:finish', (kind, min) => { eye.finish(['done', 'skipped', 'snooze'].includes(kind) ? kind : 'done', Math.min(60, Math.max(1, Number(min) || 5))); return true; });
 h('sticky:open', (id) => openSticky(String(id)));
 h('sticky:new', () => newSticky());

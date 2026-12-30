@@ -6,7 +6,8 @@ import * as db from './db.js';
 import { step, fresh, snooze as snoozeSt, reset as resetSt, secondsLeft, count, config } from '../shared/eyebreak.js';
 
 let st = fresh(Date.now()), timer = null, win = null, closeTimer = null, locked = false, deps = null;
-const cfg = () => config(db.getSetting('eyeBreak', null));
+let active = false; // turned on by hand each time; never saved, so the app always starts with it off
+const cfg = () => ({ ...config(db.getSetting('eyeBreak', null)), on: active });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const record = (kind) => { db.setSetting('eyeStats', count(db.getSetting('eyeStats', null), today(), kind), true); deps.send('eye:changed', status()); };
 
@@ -24,7 +25,7 @@ function tick() {
 }
 
 export function show() {
-  if (win) return;
+  if (win || !active) return;
   const c = cfg();
   const { workArea } = screen.getPrimaryDisplay();
   const w = 400, h = 250;
@@ -60,5 +61,6 @@ export function start(d) {
   powerMonitor.on('resume', () => { st = resetSt(st, Date.now()); });
 }
 
+export function setActive(on) { active = !!on; st = resetSt(st, Date.now()); if (!active && win) win.close(); deps?.send('eye:changed', status()); return status(); }
 export function settingChanged() { st = resetSt(st, Date.now()); deps?.send('eye:changed', status()); }
 export function stop() { clearInterval(timer); clearTimeout(closeTimer); if (win) win.destroy(); }
