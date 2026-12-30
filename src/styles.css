@@ -547,3 +547,4 @@ html.mobile .palette .kbd { display: none; }
 .dc-px:disabled { opacity: .35; }
 .dc-px.today { box-shadow: inset 0 0 0 2px var(--accent); }
 .dc-color { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); flex: none; }
+.eye-win { padding: 22px 22px 16px; gap: 16px; border-radius: 0; }

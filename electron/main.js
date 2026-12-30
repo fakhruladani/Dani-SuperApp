@@ -17,6 +17,7 @@ import { registerCommon } from './common.js';
 import * as syncSrv from './syncServer.js';
 import * as gsheet from './gsheet.js';
 import * as gcal from './gcal.js';
+import * as eye from './eyebreak.js';
 
 // Images in notes are served from the encrypted database: <img src="dsa-img://img/<id>">
 protocol.registerSchemesAsPrivileged([{ scheme: 'dsa-img', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -297,6 +298,7 @@ registerCommon(h, {
     if (k === 'theme') applyTheme();
     if (k === 'clipboardEnabled') setupClipboard();
     if (k === 'quickShortcut') applyShortcut();
+    if (k === 'eyeBreak') eye.settingChanged();
     if (k === 'lang' && v !== lang()) {
       setLang(v);
       buildTrayMenu();
@@ -465,6 +467,9 @@ h('shell:open', (url) => { if (/^https?:\/\//.test(String(url))) shell.openExter
 h('clipboard:write', (t) => { lastClip = String(t); clipboard.writeText(String(t)); });
 h('win:quick', () => toggleQuick());
 h('win:widget', () => toggleWidget());
+h('eye:status', () => eye.status());
+h('eye:now', () => { eye.show(); return true; });
+h('eye:finish', (kind, min) => { eye.finish(['done', 'skipped', 'snooze'].includes(kind) ? kind : 'done', Math.min(60, Math.max(1, Number(min) || 5))); return true; });
 h('sticky:open', (id) => openSticky(String(id)));
 h('sticky:new', () => newSticky());
 h('sticky:setTop', (e, on) => {
@@ -504,7 +509,7 @@ function registerIpc() {
 // ---------------- lifecycle ----------------
 app.on('second-instance', () => showMain());
 app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); sched.stop(); syncSrv.stop(); try { state.save(); } catch { /* ignore */ } db.closeDb(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); sched.stop(); eye.stop(); syncSrv.stop(); try { state.save(); } catch { /* ignore */ } db.closeDb(); });
 app.on('window-all-closed', () => { /* stay in tray */ });
 
 app.whenReady().then(async () => {
@@ -545,6 +550,7 @@ app.whenReady().then(async () => {
   syncSrv.init({ onEvent: (ev) => broadcast('sync:event', ev) });
   gsheet.start({ onEvent: (ev) => broadcast('gsheet:event', ev) });
   gcal.start({ onEvent: (ev) => broadcast('gcal:event', ev) });
+  eye.start({ send: broadcast, colors: themeColors, webPreferences, harden: hardenWindow, load });
   if (db.getSetting('syncEnabled', false)) syncSrv.start();
   sched.start({ notify, send: broadcast, backup: backupNow });
   const wake = () => { sched.wake(); broadcast('power:resume', Date.now()); };

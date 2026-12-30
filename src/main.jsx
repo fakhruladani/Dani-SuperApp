@@ -6,6 +6,7 @@ import Quick from './pages/Quick.jsx';
 import Widget from './pages/Widget.jsx';
 import Sticky from './pages/Sticky.jsx';
 import Print from './pages/Print.jsx';
+import EyeBreak from './pages/EyeBreak.jsx';
 import ContextMenuHost from './components/ContextMenu.jsx';
 import { api, on } from './lib/api.js';
 
@@ -17,7 +18,7 @@ async function boot() {
   if (__ANDROID__ && !window.dsa) await (await import('./android/bridge.js')).install();
   if (window.dsa?.platform === 'android') document.documentElement.classList.add('android');
   if (!route.startsWith('/print/')) { api('theme:get').then(applyTheme); on('theme:changed', applyTheme); }
-  const Root = route === '/quick' ? Quick : route === '/widget' ? Widget : route.startsWith('/sticky/') ? Sticky : route.startsWith('/print/') ? Print : App;
+  const Root = route === '/quick' ? Quick : route === '/widget' ? Widget : route.startsWith('/sticky/') ? Sticky : route.startsWith('/print/') ? Print : route === '/eye' ? EyeBreak : App;
   // every window gets the right-click menu host, except the hidden PDF print window
   createRoot(document.getElementById('root')).render(route.startsWith('/print/') ? <Root /> : <><Root /><ContextMenuHost /></>);
 }
